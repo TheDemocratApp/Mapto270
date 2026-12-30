@@ -140,7 +140,7 @@ select.ctl{font-weight:600;max-width:100%}
 .cut{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;gap:4px}
 .cutline{display:flex;justify-content:space-between;align-items:center;gap:10px} .cutline .lbl{font-size:13px;font-weight:700}
 .step{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none} .step button{border:0;background:var(--bg);width:40px;height:34px;font-size:18px;font-weight:700;cursor:pointer} .step button+button{border-left:1px solid var(--line)}
-.cuthead{font-size:15px;font-weight:800}
+.cuthead{font-size:15px;font-weight:800} #cutOut u{font-weight:800;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
 .cut{gap:10px} .cut .rule{font-size:13.5px;line-height:1.4;font-weight:400;flex:1;min-width:0} .cut .rule b{font-weight:800}
 .cut .names{margin-top:2px} .cutline{align-items:flex-start}
 .cut label{font-size:13px;font-weight:700} .cut label.chk{font-weight:500;display:flex;gap:8px;align-items:flex-start} .cut label.chk input{width:18px;height:18px;flex:none;margin:1px 0 0} .cut input{width:100%;accent-color:var(--accent);margin:0}
@@ -599,7 +599,7 @@ function render(){
     $("cutN").textContent = sw.length + " start blank, worth " + sw.reduce((t, u) => t + weight(u), 0) + " electoral votes";
     $("swingNote").innerHTML = "<b>Blank states are swing states.</b> Close in 2024: " + (close.join(", ") || "none") + "." +
       (S.flip ? " Changed sides in 2026: " + (flips.join(", ") || "none") + "." : "") + " Swing districts: NE-2, ME-2. Tap any state to fill it in."; }
-  if (sw28) { $("flip26").checked = S.flip; $("cutOut").textContent = S.cut + " points"; }
+  if (sw28) { $("flip26").checked = S.flip; $("cutOut").innerHTML = "<u>" + S.cut + "</u> points"; }
   $("tiltSrc").hidden = !((m === "p" && isTilt() && S.base.p !== "t26") || ((m === "s" || m === "g") && envOf(m))); $("tiltSrc").value = S.tilt; $("chamber").hidden = m !== "l";
   document.querySelectorAll("#tool button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === S.tool));
   { const z = m === "l" && S.zoom && S.zoom !== "DC" ? S.zoom : null; $("gaLink").hidden = !z;
