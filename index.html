@@ -1068,7 +1068,8 @@ function savedMaps(){ try { const a = JSON.parse(localStorage.getItem(SAVE_KEY) 
 function storeSaved(a){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(a.slice(0, 100))); return true; } catch (e) { return false; } }
 const savedDate = t => new Date(t).toLocaleDateString(undefined, {month: "short", day: "numeric", year: "numeric"});
 function drawSaved(){
-  const a = savedMaps(), sel = $("savedSel"), cur = encode(), i = a.findIndex(x => x.h === cur);
+  const a = savedMaps(), sel = $("savedSel"), cur = encode(); if (savedOff !== cur) savedOff = null;
+  const i = savedOff === cur ? -1 : a.findIndex(x => x.h === cur);   // savedOff: the user chose "no saved map" while this map was showing
   sel.replaceChildren(new Option(a.length ? "Open a saved map (" + a.length + ")" : "None saved yet", ""), ...a.map((x, j) => new Option(x.n + " · " + savedDate(x.t), String(j))));
   sel.value = i >= 0 ? String(i) : ""; sel.disabled = !a.length; $("delMap").hidden = i < 0;
 }
@@ -1080,7 +1081,8 @@ $("saveMap").addEventListener("click", () => {
   $("info").textContent = storeSaved([{n: name, t: Date.now(), h}].concat(rest)) ? "Saved “" + name + "”. Find it under My saved maps on this device." : "Could not save. This browser is blocking storage for the site.";
   drawSaved();
 });
-$("savedSel").addEventListener("change", e => { const x = savedMaps()[+e.target.value]; if (e.target.value === "" || !x) return;
+var savedOff = null;
+$("savedSel").addEventListener("change", e => { const x = savedMaps()[+e.target.value]; if (e.target.value === "" || !x) { savedOff = encode(); $("delMap").hidden = true; return; } savedOff = null;
   closePicker(); S.zoom = null; S.selCounty = null;
   if (decode(x.h)) { lastHash = x.h; writeHash(x.h); render(); $("info").textContent = "Opened “" + x.n + "”, saved " + savedDate(x.t) + "."; } else { $("info").textContent = "That saved map could not be opened."; drawSaved(); } });
 $("delMap").addEventListener("click", () => { const a = savedMaps(), cur = encode(), x = a.find(y => y.h === cur); if (!x || !confirm("Delete “" + x.n + "” from your saved maps?")) return;
