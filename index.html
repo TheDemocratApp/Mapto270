@@ -129,6 +129,17 @@ h1 b{color:var(--accent);font-weight:800}
 <style>
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #topCtl{align-items:flex-start;gap:10px 12px}
+/* Phones: the map comes straight after the tally and the one menu you choose first; the other controls follow it */
+@media (max-width:620px){
+  #topCtl{display:contents}
+  #topCtl > .fld{order:3;width:100%}
+  #topCtl > .fld[hidden]{display:none}
+  #topCtl > .fld:has(#base), #topCtl > .fld:has(#gview), #topCtl > .fld:has(#chamber){order:1}
+  #topCtl > .fld:has(#base) > small{display:none}
+  .mapbox{order:2}
+  #cutRow{order:3}
+  #envs, #sliders, .notes, #publisher, footer.credits{order:4}
+}
 .fld{display:flex;flex-direction:column;gap:4px;max-width:100%}
 .fld:has(> [hidden]){display:none}
 .fld > label,.fld > .lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
