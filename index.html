@@ -128,7 +128,7 @@ select.ctl{font-weight:600;max-width:100%}
     <select class="ctl" id="base"></select>
     <small id="baseDesc"></small></div>
   <div class="fld"><label for="tiltSrc">State tilt based on</label>
-    <select class="ctl" id="tiltSrc"><option value="a">Tilt from 2024 only</option><option value="b">Tilt from 2024 + 2026</option></select>
+    <select class="ctl" id="tiltSrc"><option value="a">Tilt from 2024 only</option><option value="b">Tilt from 2024 + 2026</option><option value="c">Tilt from 2026 only</option></select>
     <small id="tiltDesc"></small></div>
   <div class="fld"><span class="lbl" id="toolLbl">When you tap a state</span>
     <div class="seg" id="tool" role="group" aria-labelledby="toolLbl">
@@ -164,7 +164,13 @@ select.ctl{font-weight:600;max-width:100%}
 
 <style>
 .mapbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;position:relative}
-#map{display:block;width:100%;height:auto;aspect-ratio:975/610;touch-action:manipulation}
+#map{display:block;width:100%;height:auto;aspect-ratio:975/610;touch-action:pan-x pan-y}
+#map.pan{cursor:grab;touch-action:none} #map.panning{cursor:grabbing}
+.mapwrap{position:relative}
+.zoomer{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.zoomer button{border:0;background:none;color:var(--ink);width:40px;height:38px;font-size:22px;font-weight:700;line-height:1;cursor:pointer}
+.zoomer button+button{border-top:1px solid var(--line)} .zoomer #zFit{font-size:12px}
+.zoomer button:disabled{opacity:.35;cursor:default}
 #map path{stroke:var(--stroke);stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}
 #map .r0{fill:var(--none)}#map .r1{fill:var(--d1)}#map .r2{fill:var(--d2)}#map .r3{fill:var(--d3)}#map .r4{fill:var(--toss)}
 #map .r8{fill:var(--d4)}#map .r9{fill:var(--r4)}
@@ -173,8 +179,8 @@ select.ctl{font-weight:600;max-width:100%}
 #map #gD path.dim{opacity:.22}
 #map path.ol{fill:none;stroke:var(--ink);stroke-width:1.1;pointer-events:none;opacity:.6}
 #map path.sel{stroke:var(--ink);stroke-width:2.5}
-#map text{font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none;fill:#fff}
-@media (max-width:620px){#map text{font-size:17px}}
+#map text{font-size:calc(11px / var(--zk,1));font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none;fill:#fff}
+@media (max-width:620px){#map text{font-size:calc(17px / var(--zk,1))}}
 #map text.dk{fill:#131722} #map text.mu{fill:var(--mute)}
 #back{position:absolute;left:14px;top:14px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;font-weight:600;cursor:pointer}
 .swingnote{font-size:13px;padding:8px 6px 2px;color:var(--mute)} .swingnote b{color:var(--ink)} .swingnote a,.notes a,.credits a{color:var(--accent);font-weight:700}
@@ -234,7 +240,10 @@ select.ctl{font-weight:600;max-width:100%}
 #grid .r5{background:var(--r3)}#grid .r6{background:var(--r2)}#grid .r7{background:var(--r1)}
 </style>
 <section class="mapbox">
+  <div class="mapwrap">
   <svg id="map" viewBox="0 0 975 610" role="img" aria-label="Map of the United States"><g id="gRot"><g id="gD"></g><g id="gS"></g><g id="gC"></g><g id="gL"></g><g id="gN"></g></g></svg>
+  <div class="zoomer" role="group" aria-label="Zoom the map"><button id="zIn" aria-label="Zoom in" title="Zoom in">+</button><button id="zOut" aria-label="Zoom out" title="Zoom out" disabled>&minus;</button><button id="zFit" aria-label="Fit the whole map" title="Fit the whole map" disabled>Fit</button></div>
+  </div>
   <button id="back" hidden>Back to US map</button>
   <div id="picker" role="dialog" aria-label="Choose a rating" hidden></div>
   <div id="grid" aria-label="House seats by state"></div>
@@ -395,7 +404,8 @@ const encLean = v => Math.round((v + 30) * 10).toString(36), decLean = c => Math
 // 2026 statewide margin (D minus R): average of that state's Senate and governor races, leaving out races without a normal two-party contest
 const M26 = {"AK":4.3,"AL":-6.8,"AR":-13.5,"AZ":12.6,"CA":29.2,"CO":26.4,"CT":18.6,"DE":27.1,"FL":-2.1,"GA":13.3,"HI":44.4,"IA":7.6,"ID":-24.8,"IL":24.4,"KS":3.0,"KY":-12.1,"LA":-1.8,"MA":29.9,"MD":29.6,"ME":11.4,"MI":8.9,"MN":11.5,"MS":0.9,"NC":19.7,"NE":-7.1,"NH":4.8,"NJ":27.9,"NM":20.6,"NV":7.3,"NY":19.4,"OH":6.6,"OK":-11.9,"OR":13.9,"PA":22.1,"RI":37.5,"SC":0.0,"SD":-27.0,"TN":-7.3,"TX":9.6,"VA":23.5,"WI":8.0,"WV":-20.3,"WY":-30.3};
 const NAT26 = 14.2;
-function blendTilt(ab){ const a = leanMargin(ab); return S.tilt === "a" || M26[ab] === undefined ? a : (a + M26[ab] - NAT26) / 2; }
+const tiltOf = () => S.mode === "p" && S.base.p === "t26" ? "c" : S.tilt;
+function blendTilt(ab){ const a = leanMargin(ab), t = tiltOf(); return t === "a" || M26[ab] === undefined ? a : t === "c" ? M26[ab] - NAT26 : (a + M26[ab] - NAT26) / 2; }
 const stateAdj = ab => blendTilt(ab) - leanMargin(ab);
 // swing = within the cutoff of the national margin in the 2024 presidential race, or (optionally) flipped from Republican
 // in 2024 to Democrats winning by 4+ points in 2026. The two perennial swing districts always count.
@@ -403,7 +413,7 @@ const m24 = ab => leanMargin(ab) + natMargin(4);   // actual 2024 presidential m
 function isSwing(id){ if (id === "ME2" || id === "NE2") return true;
   if (DIST[id]) return Math.abs(DIST[id][4] - natMargin(4)) <= S.cut;
   return Math.abs(leanMargin(id)) <= S.cut || (S.flip && m24(id) < 0 && M26[id] >= 4); }
-const isTilt = () => S.base.p === "n28" || S.base.p === "w28";
+const isTilt = () => S.base.p === "n28" || S.base.p === "w28" || S.base.p === "t26";
 const tiltOff = () => isTilt() && RES ? natMargin(4) : 0;   // removes 2024's national mood, leaving each state's own tilt
 const baseNat = () => natMargin(pbase()[2]) - tiltOff();
 const envOf = m => { const b = S.base[m]; if (!b) return null;
@@ -514,9 +524,9 @@ function render(){
         .concat((m === "s" || m === "g") && S.base[m][0] === "c" ? [[S.base[m], "State lean with a " + envOf(m)[0] + " national lean"]] : []) : []);
   $("base").innerHTML = opts.map(o => `<option value="${o[0]}"${o[0] === S.base[m] ? " selected" : ""}>${o[1]}</option>`).join("");
   $("tool").hidden = !hasRes;
-  $("baseDesc").textContent = m === "p" ? ({n28: "Every state at its own tilt, as in a tied national year.", w28: "Swing states start blank for you to fill in.", s28: "The 2024 result, used as the 2028 starting point.", b28: "Nothing filled in."}[S.base.p] || "The actual result from that election.")
+  $("baseDesc").textContent = m === "p" ? ({n28: "Every state at its own tilt, as in a tied national year.", t26: "Every state at its 2026 tilt: its Senate and governor vote compared with the nation (" + fmtM(NAT26) + "). States with neither race use 2024.", w28: "Swing states start blank for you to fill in.", s28: "The 2024 result, used as the 2028 starting point.", b28: "Nothing filled in."}[S.base.p] || "The actual result from that election.")
     : S.base[m] === "b" ? "Nothing filled in." : envOf(m) ? "Each seat rated by how its state leans, ignoring who is running." : m === "h" ? "Each district shaded by its 2026 margin." : m === "l" ? "The party that controls each chamber now. Tap a state to see its districts." : "Each seat stays with the party that holds it now.";
-  $("tiltDesc").textContent = S.tilt === "a" ? "How each state voted for president in 2024 compared with the nation (R+1.5)." : "Average of 2024 (president) and 2026 (Senate and governor), each compared with the nation that year.";
+  $("tiltDesc").textContent = S.tilt === "a" ? "How each state voted for president in 2024 compared with the nation (R+1.5)." : S.tilt === "c" ? "How each state voted for Senate and governor in 2026 compared with the nation (" + fmtM(NAT26) + "). States with neither race in 2026 use 2024." : "Average of 2024 (president) and 2026 (Senate and governor), each compared with the nation that year.";
   $("toolDesc").textContent = S.tool === "county" ? "Tap a state to open its county results." : "Tap a state to choose its rating.";
   $("chamberDesc").textContent = S.ch === "u" ? "The upper chamber of each state legislature." : "The lower chamber of each state legislature. Nebraska has only one chamber.";
   $("gviewDesc").textContent = S.gfull ? "Every governorship, including those not on the 2028 ballot." : "Only the 11 governorships on the 2028 ballot.";
@@ -530,7 +540,7 @@ function render(){
     $("swingNote").innerHTML = "<b>Blank states are swing states.</b> Close in 2024: " + (close.join(", ") || "none") + "." +
       (S.flip ? " Changed sides in 2026: " + (flips.join(", ") || "none") + "." : "") + " Swing districts: NE-2, ME-2. Tap any state to fill it in."; }
   if (sw28) { $("flip26").checked = S.flip; $("cutOut").textContent = S.cut + " points"; }
-  $("tiltSrc").hidden = !((m === "p" && isTilt()) || ((m === "s" || m === "g") && envOf(m))); $("tiltSrc").value = S.tilt; $("chamber").hidden = m !== "l";
+  $("tiltSrc").hidden = !((m === "p" && isTilt() && S.base.p !== "t26") || ((m === "s" || m === "g") && envOf(m))); $("tiltSrc").value = S.tilt; $("chamber").hidden = m !== "l";
   document.querySelectorAll("#tool button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === S.tool));
   $("gaLink").hidden = m !== "l";
   $("gview").hidden = m !== "g";
@@ -554,7 +564,7 @@ function render(){
       const sh = cur - base;
       $("envYear").innerHTML = (idx >= 0 ? ENV[idx][0] + " lean · nation " : Math.abs(cur) < 0.05 ? "Neutral year · nation " : "Custom · nation ") + `<b class="${cls(cur)}">${fmtM(cur)}</b>`;
       $("envShift").textContent = fmtShift(sh); $("envShift").className = cls(sh);
-      $("envHint").textContent = (tilt ? "Added to each state's built-in tilt (" + (S.tilt === "a" ? "2024 result with the national mood removed" : "2024 and 2026 results with each year's national mood removed, averaged") + ")" : "Shift from the " + baseYr + " presidential vote (" + fmtM(base) + ")") + (idx >= 0 ? ", using the " + ENV[idx][0] + " " + ENV[idx][2] + " popular vote." : ".");
+      $("envHint").textContent = (tilt ? "Added to each state's built-in tilt (" + (tiltOf() === "a" ? "2024 result with the national mood removed" : tiltOf() === "c" ? "2026 result with the national mood removed" : "2024 and 2026 results with each year's national mood removed, averaged") + ")" : "Shift from the " + baseYr + " presidential vote (" + fmtM(base) + ")") + (idx >= 0 ? ", using the " + ENV[idx][0] + " " + ENV[idx][2] + " popular vote." : ".");
     }
   }
   S.sw.forEach((v, i) => { if (document.activeElement !== $("sw" + i)) $("sw" + i).value = v; const o = $("o" + i); o.textContent = fmtShift(v); o.className = v > 0 ? "d" : v < 0 ? "r" : ""; });
@@ -701,7 +711,27 @@ function frameState(sf){   // zoom to one state, turned north-up, leaving room f
   svg.setAttribute("viewBox", `${vx} ${vy} ${w} ${h}`);
   return {fr, w};
 }
+// Manual zoom and pan, layered on top of whatever frame the map is showing (the whole country or one state).
+const Z = {k: 1, x: 0, y: 0, key: ""}, ZMAX = 24; let VB0 = [0, 0, 975, 610];
+const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+function applyZ(){
+  const svg = $("map"), [bx, by, bw, bh] = VB0, w = bw / Z.k, h = bh / Z.k, mx = (bw - w) / 2, my = (bh - h) / 2;
+  Z.x = clampN(Z.x, -mx, mx); Z.y = clampN(Z.y, -my, my);
+  svg.setAttribute("viewBox", `${bx + bw / 2 + Z.x - w / 2} ${by + bh / 2 + Z.y - h / 2} ${w} ${h}`);
+  svg.style.setProperty("--zk", Z.k); svg.classList.toggle("pan", Z.k > 1);
+  $("zOut").disabled = $("zFit").disabled = Z.k <= 1; $("zIn").disabled = Z.k >= ZMAX;
+}
+function zoomBy(f, px = .5, py = .5){   // px, py: the point of the map (0 to 1) that stays put
+  const [, , bw, bh] = VB0, k1 = clampN(Z.k * f, 1, ZMAX), dw = bw / Z.k - bw / k1, dh = bh / Z.k - bh / k1;
+  Z.x += (px - .5) * dw; Z.y += (py - .5) * dh; Z.k = k1; applyZ();
+}
 function drawZoom(){
+  drawFrame();
+  VB0 = $("map").getAttribute("viewBox").split(/\s+/).map(Number);
+  const key = S.mode + "|" + (S.zoom || ""); if (key !== Z.key) { Z.key = key; Z.k = 1; Z.x = Z.y = 0; }
+  applyZ();
+}
+function drawFrame(){
   const gC = d3.select("#gC"), svg = $("map");
   $("back").hidden = !S.zoom;
   $("gRot").removeAttribute("transform");
@@ -713,7 +743,7 @@ function drawZoom(){
     gC.selectAll("path").data(g.list, d => d.id).join("path").attr("d", d => d.d).attr("data-x", d => d.id).attr("class", d => "r" + val(d.id));
     if (g.list.length && g.list.length <= 70) { const gN = d3.select("#gN");
       gC.selectAll("path").each(function(d){ const bb = this.getBBox(), v = val(d.id);
-        gN.append("text").attr("x", bb.x + bb.width / 2).attr("y", bb.y + bb.height / 2).attr("transform", `rotate(${(-fr.rot).toFixed(3)} ${bb.x + bb.width / 2} ${bb.y + bb.height / 2})`).attr("class", [0,3,4,5,8,9].includes(v) ? "dk" : "").style("font-size", (w / 55) + "px").text(d.name.length <= 4 ? d.name : ""); }); }
+        gN.append("text").attr("x", bb.x + bb.width / 2).attr("y", bb.y + bb.height / 2).attr("transform", `rotate(${(-fr.rot).toFixed(3)} ${bb.x + bb.width / 2} ${bb.y + bb.height / 2})`).attr("class", [0,3,4,5,8,9].includes(v) ? "dk" : "").style("font-size", `calc(${w / 55}px / var(--zk,1))`).text(d.name.length <= 4 ? d.name : ""); }); }
     return;
   }
   if (S.mode === "h") {
@@ -723,7 +753,7 @@ function drawZoom(){
     const {fr, w} = frameState(sf);
     const gN = d3.select("#gN");
     document.querySelectorAll(`#gD path[data-d^="${S.zoom}-"]`).forEach(el => { const bb = el.getBBox(), v = val(el.dataset.d), n = el.dataset.d.slice(3);
-      gN.append("text").attr("x", bb.x + bb.width / 2).attr("y", bb.y + bb.height / 2).attr("transform", `rotate(${(-fr.rot).toFixed(3)} ${bb.x + bb.width / 2} ${bb.y + bb.height / 2})`).attr("class", [0,3,4,5,8,9].includes(v) ? "dk" : "").style("font-size", (w / 42) + "px").text(n === "0" ? "AL" : n); });
+      gN.append("text").attr("x", bb.x + bb.width / 2).attr("y", bb.y + bb.height / 2).attr("transform", `rotate(${(-fr.rot).toFixed(3)} ${bb.x + bb.width / 2} ${bb.y + bb.height / 2})`).attr("class", [0,3,4,5,8,9].includes(v) ? "dk" : "").style("font-size", `calc(${w / 42}px / var(--zk,1))`).text(n === "0" ? "AL" : n); });
     return;
   }
   if (!S.zoom) { gC.selectAll("*").remove(); svg.setAttribute("viewBox", "0 0 975 610"); d3.select("#gS").style("opacity", 1); return; }
@@ -771,7 +801,7 @@ function decode(h){
     else if (m === "p") S.base.p = PBASE.some(x => x[0] === b) ? b : "n28";
     else S.base[m] = b === "b" ? "b" : ((m === "s" || m === "g") && (/^e\d{1,2}$/.test(b) && ENV[+b.slice(1)] || /^c[0-9a-z]{1,2}$/.test(b))) ? b : "i";
     S.sw = m === "p" && sw && sw.length === 10 ? [0,1,2,3,4].map(i => Math.max(-30, Math.min(30, parseInt(sw.substr(i * 2, 2), 36) / 10 - 30)) || 0) : [0,0,0,0,0];
-    S.tilt = (m === "p" ? (sw || "")[10] : (sw || "")[0]) === "b" ? "b" : "a";
+    { const t = m === "p" ? (sw || "")[10] : (sw || "")[0]; S.tilt = t === "b" || t === "c" ? t : "a"; }
     if (m === "g") S.gfull = (sw || "")[1] !== "r";
     if (m === "p") { const c = parseInt((sw || "")[11], 36); S.cut = c >= 2 && c <= 20 ? c : 5; S.flip = (sw || "")[12] !== "0"; }
     const ids = UNIT_CACHE[ukey(m)] || (UNIT_CACHE[ukey(m)] = units(m)), ov = {}; let k = 0;
@@ -837,7 +867,7 @@ $("base").addEventListener("change", e => { S.base[S.mode] = e.target.value; S.s
 const stepCut = d => { S.cut = Math.max(2, Math.min(20, S.cut + d)); render(); };
 $("cutDown").addEventListener("click", () => stepCut(-1)); $("cutUp").addEventListener("click", () => stepCut(1));
 $("flip26").addEventListener("change", e => { S.flip = e.target.checked; render(); });
-$("tiltSrc").addEventListener("change", e => { S.tilt = e.target.value === "b" ? "b" : "a"; render(); });
+$("tiltSrc").addEventListener("change", e => { S.tilt = ["b", "c"].includes(e.target.value) ? e.target.value : "a"; render(); });
 $("tool").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.tool = b.dataset.tool; S.zoom = null; render(); $("info").textContent = helpText(); });
 $("gview").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.gfull = b.dataset.g === "1"; closePicker(); render(); });
 $("chamber").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.ch = b.dataset.ch; closePicker(); render(); if (S.zoom) loadLeg(S.zoom, S.ch); $("info").textContent = helpText(); });
@@ -854,6 +884,26 @@ $("leanText").addEventListener("change", e => { const v = parseLean(e.target.val
 $("leanText").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); e.target.dispatchEvent(new Event("change")); } });
 $("envScale").addEventListener("input", e => applyEnv(+e.target.value));
 $("envTicks").addEventListener("click", e => { const b = e.target.closest("button"); if (b) applyEnv(+b.dataset.env); });
+$("zIn").addEventListener("click", e => { e.stopPropagation(); zoomBy(1.6); });
+$("zOut").addEventListener("click", e => { e.stopPropagation(); zoomBy(1 / 1.6); });
+$("zFit").addEventListener("click", e => { e.stopPropagation(); Z.k = 1; Z.x = Z.y = 0; applyZ(); });
+{ const svg = $("map"), pts = new Map(); let moved = false, last = null, pinch = 0;
+  const frac = (x, y) => { const r = svg.getBoundingClientRect(); return [(x - r.left) / r.width, (y - r.top) / r.height]; };
+  svg.addEventListener("wheel", e => { if (!e.ctrlKey && !e.metaKey && Z.k <= 1) return; e.preventDefault(); const [px, py] = frac(e.clientX, e.clientY); zoomBy(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0018)), px, py); }, {passive: false});
+  svg.addEventListener("pointerdown", e => { pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) { moved = false; last = [e.clientX, e.clientY]; } pinch = 0; });
+  svg.addEventListener("pointermove", e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    const r = svg.getBoundingClientRect();
+    if (pts.size >= 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pinch && d) { const [px, py] = frac((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); zoomBy(d / pinch, px, py); moved = true; } pinch = d; return; }
+    if (Z.k <= 1 || !last) return;
+    const dx = e.clientX - last[0], dy = e.clientY - last[1];
+    if (!moved && Math.hypot(dx, dy) < 6) return;
+    if (!moved) { moved = true; svg.classList.add("panning"); try { svg.setPointerCapture(e.pointerId); } catch (_) {} }
+    last = [e.clientX, e.clientY]; const [, , bw, bh] = VB0; Z.x -= dx / r.width * bw / Z.k; Z.y -= dy / r.height * bh / Z.k; applyZ(); });
+  const up = e => { pts.delete(e.pointerId); pinch = 0; svg.classList.remove("panning"); if (pts.size === 1) last = [...pts.values()][0]; else if (!pts.size) last = null; };
+  svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+  svg.addEventListener("click", e => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);
+}
 $("map").addEventListener("click", e => {
   const dp = e.target.closest("[data-d]");
   if (dp && S.mode === "h") { const id = dp.dataset.d, st = id.slice(0,2), single = id.endsWith("-0");
