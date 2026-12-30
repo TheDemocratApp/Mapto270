@@ -418,9 +418,9 @@ select.ctl{font-weight:600;max-width:100%}
 .leanmarks button{pointer-events:auto}
 @media (max-width:420px){.leanmarks{margin-bottom:-7px}.leanmarks.below{margin:-7px 0 2px}}
 .leanmarks.below[hidden]{display:none}
-.leanmarks button.yr{position:absolute;top:0;bottom:0;width:13px;transform:translateX(-50%);border:0;background:none;padding:0;cursor:pointer;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}
+.leanmarks button.yr{position:absolute;top:0;bottom:0;width:9px;transform:translateX(-50%);border:0;background:none;padding:0;cursor:pointer;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}
 .leanmarks.below button.yr{flex-direction:column-reverse}
-.leanmarks button.yr span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10.5px;font-weight:700;line-height:13px;letter-spacing:.02em;white-space:nowrap}
+.leanmarks button.yr span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10.5px;font-weight:700;line-height:9px;letter-spacing:.02em;white-space:nowrap}
 .leanmarks button.yr i{display:block;flex:none;width:3px;height:9px;border-radius:0}
 .leanmarks button.d i{background:var(--d2)}.leanmarks button.r i{background:var(--r2)}
 .leanmarks button:hover,.leanmarks button.on{color:var(--ink)}
@@ -1212,7 +1212,7 @@ function leanMarks(){
   const items = ENV.map((e, i) => ({i, y: e[0], v: e[1]})).filter(e => e.y % 4 === 0 || e.y === "2026").sort((a, b) => a.v - b.v);
   // Every year has a solid tick exactly where it falls and a sideways label straight above or below it: no leader lines.
   // Years take turns above and below the bar, each going to whichever side has more room, so close years never share a side.
-  const W = 13; let lastT = -99, lastB = -99;
+  const W = 8.6; let lastT = -99, lastB = -99;   // a sideways label is about 8px across, so years this far apart can share a side
   for (const it of items) { it.x = Math.round(rw.left - bw.left + th / 2 + (it.v - min) / (max - min) * (rw.width - th));
     const roomT = it.x - lastT, roomB = it.x - lastB; it.top = roomT >= W || roomT >= roomB;
     if (it.top) lastT = it.x; else lastB = it.x; }
