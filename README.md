@@ -59,3 +59,5 @@ To preview locally: `npx serve .` (opening index.html by double-click will not l
 - State and county shapes: U.S. Census Bureau via the `us-atlas` package.
 - County results: github.com/tonmcg/US_County_Level_Election_Results_08-24.
 - Street map on the Georgia page: OpenFreeMap / OpenStreetMap contributors.
+
+- Presidential results by state, 1976 to 2004: MIT Election Data and Science Lab, "U.S. President 1976-2020" (state totals for the Democratic and Republican candidates).
