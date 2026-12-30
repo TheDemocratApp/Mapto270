@@ -228,7 +228,12 @@ select.ctl{font-weight:600;max-width:100%}
   .leanlist ol{grid-template-columns:1fr;max-height:none;flex:1;min-height:0;align-content:start}
 }
 .info{min-height:22px;font-size:14px;font-weight:600;padding:6px 6px 2px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;padding:6px 4px 2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:6px 4px 2px} .chips:empty{display:none}
+/* On wider screens the small states and the Maine and Nebraska districts get their own boxes in a column beside the map. */
+@media (min-width:900px){.maprow{display:flex;align-items:center;gap:8px} .maprow .mapwrap{flex:1;min-width:0}
+  .maprow .chips{flex:none;width:132px;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 2px 0 0} .maprow .chips button{min-width:0;padding:7px 2px;font-size:12px}
+  .maprow .chips .sep{grid-column:1/-1;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-top:6px} .maprow .chips .sep:first-child{margin-top:0}}
+@media (max-width:899px){.chips .sep{display:none}}
 .chips button{border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:12px;font-weight:700;cursor:pointer;color:#fff;min-width:44px}
 .chips button.r0,.chips button.r3,.chips button.r4,.chips button.r5,.chips button.r8,.chips button.r9{color:#131722}
 .chips .r0{background:var(--none)}.chips .r1{background:var(--d1)}.chips .r2{background:var(--d2)}.chips .r3{background:var(--d3)}.chips .r4{background:var(--toss)}
@@ -245,16 +250,18 @@ select.ctl{font-weight:600;max-width:100%}
 #grid .r5{background:var(--r3)}#grid .r6{background:var(--r2)}#grid .r7{background:var(--r1)}
 </style>
 <section class="mapbox">
+  <div class="maprow">
   <div class="mapwrap">
   <svg id="map" viewBox="0 0 975 610" role="img" aria-label="Map of the United States"><g id="gRot"><g id="gD"></g><g id="gS"></g><g id="gC"></g><g id="gL"></g><g id="gN"></g></g></svg>
   <div class="zoomer" role="group" aria-label="Zoom the map"><button id="zIn" aria-label="Zoom in" title="Zoom in">+</button><button id="zOut" aria-label="Zoom out" title="Zoom out" disabled>&minus;</button><button id="zFit" aria-label="Fit the whole map" title="Fit the whole map" disabled>Fit</button></div>
+  </div>
+  <div class="chips" id="chips" aria-label="Small states and districts"></div>
   </div>
   <button id="back" hidden>Back to US map</button>
   <div id="picker" role="dialog" aria-label="Choose a rating" hidden></div>
   <div id="grid" aria-label="House seats by state"></div>
   <div class="swingnote" id="swingNote" hidden></div>
   <div class="swingnote" id="gaLink" hidden><a href="georgia/">Georgia street-level map of State Senate and House districts →</a></div>
-  <div class="chips" id="chips" aria-label="Small states and districts"></div>
   <div class="info" id="info">Loading map…</div>
   <aside class="leanlist" id="leanList" aria-label="Every state's lean with the current settings" hidden>
     <h2 id="leanHead">Lean with current settings</h2>
@@ -599,7 +606,10 @@ function render(){
     chips = SMALL.filter(a => unitFor(a)).map(a => [unitFor(a), a + (m === "p" ? " " + weight(a) : "")]);
     if (m === "p") chips = chips.concat(Object.keys(DIST).map(k => [k, k.slice(0,2) + "-" + k[2]]));
   }
-  $("chips").innerHTML = chips.map(c => `<button data-u="${c[0]}" class="r${val(c[0])}">${c[1]}</button>`).join("");
+  const mapW0 = $("map").clientWidth;
+  const chipBtn = c => `<button data-u="${c[0]}" class="r${val(c[0])}">${c[1]}</button>`, nSmall = chips.filter(c => !DIST[c[0]]).length;
+  $("chips").innerHTML = chips.length ? `<span class="sep">Small states</span>` + chips.slice(0, nSmall).map(chipBtn).join("") + (chips.length > nSmall ? `<span class="sep">Maine &amp; Nebraska districts</span>` + chips.slice(nSmall).map(chipBtn).join("") : "") : "";
+  if (S.zoom && $("map").clientWidth !== mapW0) drawZoom();   // the column beside the map came or went, so re-frame
   // list of every state's projected lean under the current settings
   const lu = RES && !S.zoom ? (m === "p" ? units("p") : m === "s" || m === "g" ? units(m) : []).filter(u => unitMargin(u) !== null) : [];
   const hu = m === "h" && HD ? units("h").filter(u => HD[u] && (!S.zoom || u.slice(0,2) === S.zoom)) : [];
