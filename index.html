@@ -1209,7 +1209,7 @@ $("copyLink").addEventListener("click", async () => {
 });
 // Save as image: the map as it looks now, with the title, the tally and the site name, as a PNG to post or text.
 async function mapImage(){
-  const svg = $("map"), W = 1200, MH = Math.round(W * 610 / 975), TOP = 170, BOT = 100, H = TOP + MH + BOT, cs = getComputedStyle(document.documentElement);
+  const svg = $("map"), W = 1200, MH = Math.round(W * 610 / 975), TOP = 170, BOT = 116, H = TOP + MH + BOT, cs = getComputedStyle(document.documentElement);
   const v = n => cs.getPropertyValue(n).trim(), clone = svg.cloneNode(true), src = svg.querySelectorAll("*"), dst = clone.querySelectorAll("*");
   src.forEach((el, i) => { const d = dst[i], st = getComputedStyle(el);
     if (st.display === "none") { d.setAttribute("display", "none"); return; }
@@ -1237,14 +1237,17 @@ async function mapImage(){
   x.fillStyle = v("--lg-ink"); x.fillRect(W / 2 - 2, by - 8, 4, bh + 16);
   x.drawImage(img, 0, TOP, W, MH);
   x.textAlign = "left"; x.font = F(800, 26); const y = H - 20;
-  // the logo, stacked as in the header: split map above, wordmark and slider below
-  { const us = new Path2D(document.getElementById("lgUS").getAttribute("d")), ih = 48, k = ih / 66, ix = 40, wy = H - 22, iy = wy - 26 - ih;
-    for (const [x0, w0, col] of [[-4, 60, v("--lg-b")], [56, 56, v("--lg-r")]]) { x.save(); x.translate(ix, iy); x.scale(k, k); x.translate(-2, -9); x.beginPath(); x.rect(x0, 0, w0, 84); x.clip(); x.fillStyle = col; x.fill(us); x.restore(); }
-    let lx = ix; x.font = F(800, 28);
-    for (const [t, col] of [["Map", v("--lg-b")], ["to", v("--lg-ink")], ["270", v("--lg-r")]]) { x.fillStyle = col; x.fillText(t, lx, wy); lx += x.measureText(t).width; }
-    const ww = lx - ix, sy = wy + 8, mid = ix + ww * 0.52;
-    x.fillStyle = v("--lg-b"); x.fillRect(ix, sy, mid - ix - 2, 3); x.fillStyle = v("--lg-r"); x.fillRect(mid + 2, sy, ix + ww - mid - 2, 3);
-    x.fillStyle = v("--lg-ink"); x.fillRect(mid - 1.5, sy - 4, 3, 11); }
+  // the logo, drawn to the header's proportions: split map centred above the condensed wordmark, slider line under it
+  { const us = new Path2D(document.getElementById("lgUS").getAttribute("d")), Z = 1.15, fs = 27 * Z, ih = 56 * Z, k = ih / 66, mw = 104 * k, ix = 40;
+    const parts = [["Map", v("--lg-b")], ["to", v("--lg-ink")], ["270", v("--lg-r")]], narrow = "fontStretch" in x;
+    x.save(); x.font = F(800, fs); x.textAlign = "left"; if (narrow) x.fontStretch = "condensed"; if ("letterSpacing" in x) x.letterSpacing = (-0.01 * fs).toFixed(2) + "px";
+    const sx = narrow ? 1 : 0.8, ww = parts.reduce((a, t) => a + x.measureText(t[0]).width, 0) * sx, sy = H - 26, wy = sy - 6 * Z, iy = wy - fs * 0.72 + 6 * Z - ih, cx = ix + ww / 2;
+    let lx = ix; for (const [t, col] of parts) { x.fillStyle = col; x.save(); x.translate(lx, wy); x.scale(sx, 1); x.fillText(t, 0, 0); x.restore(); lx += x.measureText(t).width * sx; }
+    x.restore();
+    for (const [x0, w0, col] of [[-4, 60, v("--lg-b")], [56, 56, v("--lg-r")]]) { x.save(); x.translate(cx - mw / 2, iy); x.scale(k, k); x.translate(-2, -9); x.beginPath(); x.rect(x0, 0, w0, 84); x.clip(); x.fillStyle = col; x.fill(us); x.restore(); }
+    const mid = ix + ww * 0.52, lh = 3 * Z;
+    x.fillStyle = v("--lg-b"); x.fillRect(ix, sy, mid - ix, lh); x.fillStyle = v("--lg-r"); x.fillRect(mid, sy, ix + ww - mid, lh);
+    x.fillStyle = v("--lg-ink"); x.fillRect(mid - 1.5 * Z, sy + lh / 2 - 5.5 * Z, 3 * Z, 11 * Z); }
   x.textAlign = "right"; x.font = F(500, 18); x.fillStyle = v("--mute"); x.fillText("Build your own at mapto270.com", W - 40, y);
   return await new Promise(res => c.toBlob(res, "image/png"));
 }
