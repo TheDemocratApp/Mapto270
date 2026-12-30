@@ -311,7 +311,7 @@ select.ctl{font-weight:600;max-width:100%}
 .credits{color:var(--mute);font-size:12px;max-width:70ch;border-top:1px solid var(--line);padding-top:10px}
 /* The rating panel sits off the map: under it on most screens, in the left margin on wide ones. */
 .maprow{position:relative}
-.maprow > #picker{position:absolute;left:-9px;right:-9px;z-index:6;max-width:none;margin:6px 0 0;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.maprow > #picker{position:absolute;left:-9px;right:-9px;top:0;z-index:6;max-width:none;margin:calc(62.56% + 4px) 0 0;box-shadow:0 10px 28px rgba(0,0,0,.45)}
 #picker{max-width:380px;margin:8px 4px 2px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
 #picker[hidden]{display:none}
 @media (min-width:1500px){#picker{position:absolute;right:calc(100% + 12px);top:0;width:250px;margin:0;background:var(--panel)}
