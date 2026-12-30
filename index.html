@@ -415,6 +415,8 @@ select.ctl{font-weight:600;max-width:100%}
 .ownrow{display:flex;gap:10px;align-items:center}
 .leanmarks{position:relative;margin-bottom:-14px;pointer-events:none}
 @media (max-width:420px){.leanmarks{margin-bottom:-7px}}
+.leanmarks .rl{position:absolute;left:0;font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;line-height:1.2;color:var(--mute)}
+.leanmarks:not(.below) .rl{top:2px}.leanmarks.below .rl{bottom:2px}
 .leanmarks.below{margin:-14px 0 2px}
 @media (max-width:420px){.leanmarks.below{margin:-7px 0 2px}}
 .leanmarks.below button.yr{flex-direction:column-reverse}
@@ -1225,7 +1227,7 @@ function leanMarks(){
       if (!moved) break; }
     return items.map(it => `<button type="button" data-env="${it.i}" class="yr ${it.v > 0 ? "d" : "r"}${on(it) ? " on" : ""}" title="${it.y}: ${fmtM(it.v)}" aria-label="${it.y} lean, ${fmtM(it.v)}" style="left:${it.x}px"><span style="left:${(it.c - it.x).toFixed(1)}px">${it.y}</span><i></i></button>`).join(""); };
   box.style.height = boxB.style.height = H + "px";
-  box.innerHTML = row(all.filter(e => e.y % 4 === 0)); boxB.innerHTML = row(all.filter(e => e.y % 4 !== 0));
+  box.innerHTML = `<em class="rl">Presidential<br>Years</em>` + row(all.filter(e => e.y % 4 === 0)); boxB.innerHTML = `<em class="rl">Midterm<br>Years</em>` + row(all.filter(e => e.y % 4 !== 0));
 }
 addEventListener("resize", leanMarks);
 function applyEnv(i){ if (!RES || !ENV[i]) return; const env = ENV[i]; S.envIdx = i;
