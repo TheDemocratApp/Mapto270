@@ -137,7 +137,8 @@ h1 b{color:var(--accent);font-weight:800}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #topCtl{align-items:flex-start;gap:10px 12px}
 /* Phones: tally, the two menus side by side, a collapsed Settings box, then the map; saved maps, lean chart and sliders follow */
-.sliders h2{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}h2.leanh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}.sliders h2 .swreset,h2.leanh .swreset{margin-left:auto;min-height:0;width:auto;padding:3px 10px;font-size:12px;font-weight:700;line-height:1.4;border-radius:8px;cursor:pointer}@media (max-width:620px){.sliders h2 .hint{order:3;flex-basis:100%}}.swreset[hidden]{display:none}
+.sliders h2{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}@media (max-width:420px){h2.leanh .hint{display:none} h2.leanh #leanText{margin-left:auto;width:78px;padding:5px 4px;font-size:14px} h2.leanh .swreset{margin-left:0}}
+h2.leanh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}.sliders h2 .swreset,h2.leanh .swreset{margin-left:auto;min-height:0;width:auto;padding:3px 10px;font-size:12px;font-weight:700;line-height:1.4;border-radius:8px;cursor:pointer}@media (max-width:620px){.sliders h2 .hint{order:3;flex-basis:100%}}.swreset[hidden]{display:none}
 /* the slider sits dead centre, so its zero mark lines up with the 270 notch on the tally bar above */
 .toplean{display:grid;grid-template-columns:118px minmax(0,1fr) 118px;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:4px 14px}
 .toplean[hidden]{display:none}
@@ -412,12 +413,16 @@ select.ctl{font-weight:600;max-width:100%}
 .own{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px}
 .own label{font-weight:700}
 .ownrow{display:flex;gap:10px;align-items:center}
-.leanmarks{position:relative;margin-bottom:-9px}
-.leanmarks svg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
-.leanmarks button{position:absolute;border:0;background:none;padding:0;cursor:pointer;color:var(--mute)}
-.leanmarks button.yr{top:0;height:31px;width:14px;transform:translateX(-50%);display:flex;align-items:flex-end;justify-content:center}
-.leanmarks button.yr span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:700;line-height:14px;letter-spacing:.02em;white-space:nowrap}
-.leanmarks button.tk{bottom:0;width:10px;height:14px;transform:translateX(-50%)}
+.leanmarks{position:relative;margin-bottom:-14px;pointer-events:none}
+.leanmarks.below{margin:-14px 0 2px}
+.leanmarks button{pointer-events:auto}
+@media (max-width:420px){.leanmarks{margin-bottom:-7px}.leanmarks.below{margin:-7px 0 2px}}
+.leanmarks.below[hidden]{display:none}
+.leanmarks button.yr{position:absolute;top:0;bottom:0;width:13px;transform:translateX(-50%);border:0;background:none;padding:0;cursor:pointer;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}
+.leanmarks.below button.yr{flex-direction:column-reverse}
+.leanmarks button.yr span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10.5px;font-weight:700;line-height:13px;letter-spacing:.02em;white-space:nowrap}
+.leanmarks button.yr i{display:block;flex:none;width:3px;height:9px;border-radius:0}
+.leanmarks button.d i{background:var(--d2)}.leanmarks button.r i{background:var(--r2)}
 .leanmarks button:hover,.leanmarks button.on{color:var(--ink)}
 .leanmarks button.yr.on span{font-weight:800}
 .ownrow input[type=range]{flex:1;min-width:0}
@@ -1202,30 +1207,20 @@ $("chamber").addEventListener("click", e => { const b = e.target.closest("button
 // Year labels above the Custom Lean slider, showing where each presidential year (and 2026) falls on the scale.
 function leanMarks(){
   const box = $("leanMarks"), rg = $("leanRange"); if (!box || !rg || !rg.offsetWidth) return;
+  let boxB = $("leanMarksB"); if (!boxB) { boxB = document.createElement("div"); boxB.id = "leanMarksB"; boxB.className = "leanmarks below"; rg.parentNode.after(boxB); boxB.addEventListener("click", e => { const b = e.target.closest("button"); if (b) applyEnv(+b.dataset.env); }); }
   const bw = box.getBoundingClientRect(), rw = rg.getBoundingClientRect(), th = 16, min = +rg.min, max = +rg.max, cur = +rg.value;
   const items = ENV.map((e, i) => ({i, y: e[0], v: e[1]})).filter(e => e.y % 4 === 0 || e.y === "2026").sort((a, b) => a.v - b.v);
-  // Each year gets a solid tick exactly where it falls on the scale, and its own sideways label above. Labels are spread just far enough apart
-  // to never touch, and a thin leader line ties each label to its tick.
-  for (const it of items) it.x = rw.left - bw.left + th / 2 + (it.v - min) / (max - min) * (rw.width - th);
-  const GAP = 15, lo = 7, hi = bw.width - 7; items.forEach(it => { it.lx = it.x; });
-  for (let n = 0; n < 80; n++) { let moved = false;
-    for (let k = 0; k < items.length - 1; k++) { const a = items[k], b = items[k + 1], d = GAP - (b.lx - a.lx); if (d > 0.01) { a.lx -= d / 2; b.lx += d / 2; moved = true; } }
-    if (items[0].lx < lo) items[0].lx = lo; if (items[items.length - 1].lx > hi) items[items.length - 1].lx = hi;
-    if (!moved) break; }
-  // Leader lines are straight and square: up from the tick, across, then up to the label. Each one turns at its own height so none cross.
-  const px = v => Math.round(v) + 0.5; items.forEach(it => { it.tx = px(it.x); it.lx = px(it.lx); it.lev = 0; });
-  const L = items.filter(it => it.lx < it.tx), R = items.filter(it => it.lx > it.tx).reverse();
-  L.forEach((it, n) => { it.lev = n; }); R.forEach((it, n) => { it.lev = n; });
-  const maxLev = Math.max(0, ...items.map(it => it.lev)), ZONE = 7 + 3 * maxLev, LBL = 31, TK = 10, H = LBL + 2 + ZONE + TK;
-  const on = it => Math.abs(cur - it.v) < 0.06, col = it => it.v > 0 ? "var(--d2)" : "var(--r2)";
-  const attrs = (it, cls) => `type="button" data-env="${it.i}" class="${cls} ${it.v > 0 ? "d" : "r"}${on(it) ? " on" : ""}" title="${it.y}: ${fmtM(it.v)}" aria-label="${it.y} lean, ${fmtM(it.v)}"`;
-  const path = it => { const top = LBL + 2, bot = H - TK, turn = Math.round(bot - 4 - 3 * it.lev) + 0.5; return it.lx === it.tx ? `M${it.tx} ${top}V${bot}` : `M${it.lx} ${top}V${turn}H${it.tx}V${bot}`; };
-  box.style.height = H + "px";
-  box.innerHTML = `<svg width="${bw.width.toFixed(0)}" height="${H}" aria-hidden="true" shape-rendering="crispEdges">` +
-    items.map(it => `<path d="${path(it)}" stroke="${col(it)}" stroke-width="1" opacity="${on(it) ? 1 : 0.6}" fill="none"/>` +
-      `<rect x="${(it.tx - 1.5).toFixed(1)}" y="${H - TK}" width="3" height="${TK}" fill="${col(it)}"/>`).join("") + `</svg>` +
-    items.map(it => `<button ${attrs(it, "yr")} style="left:${it.lx.toFixed(1)}px"><span>${it.y}</span></button>`).join("") +
-    items.map(it => `<button ${attrs(it, "tk")} style="left:${it.x.toFixed(1)}px" tabindex="-1"></button>`).join("");
+  // Every year has a solid tick exactly where it falls and a sideways label straight above or below it: no leader lines.
+  // Years take turns above and below the bar, each going to whichever side has more room, so close years never share a side.
+  const W = 13; let lastT = -99, lastB = -99;
+  for (const it of items) { it.x = Math.round(rw.left - bw.left + th / 2 + (it.v - min) / (max - min) * (rw.width - th));
+    const roomT = it.x - lastT, roomB = it.x - lastB; it.top = roomT >= W || roomT >= roomB;
+    if (it.top) lastT = it.x; else lastB = it.x; }
+  const LBL = 30, TK = 9, H = LBL + 2 + TK, on = it => Math.abs(cur - it.v) < 0.06;
+  const attrs = (it, cls) => `type="button" data-env="${it.i}" class="${cls} ${it.v > 0 ? "d" : "r"}${on(it) ? " on" : ""}" title="${it.y}: ${fmtM(it.v)}" aria-label="${it.y} lean, ${fmtM(it.v)}" style="left:${it.x}px"`;
+  const draw = list => list.map(it => `<button ${attrs(it, "yr")}><span>${it.y}</span><i></i></button>`).join("");
+  box.style.height = H + "px"; box.innerHTML = draw(items.filter(it => it.top));
+  const below = items.filter(it => !it.top); boxB.hidden = !below.length; boxB.style.height = H + "px"; boxB.innerHTML = draw(below);
 }
 addEventListener("resize", leanMarks);
 function applyEnv(i){ if (!RES || !ENV[i]) return; const env = ENV[i]; S.envIdx = i;
@@ -1464,6 +1459,11 @@ $("topLeanReset").addEventListener("click", () => $("leanReset").click());
 // Where the small-state boxes sit under the map, the rating picker opens between the map and those boxes, not below them
 { const mq = matchMedia("(max-width:899px)"), pk = $("picker"), chips = $("chips"), home = pk.parentNode, after = pk.nextSibling;
   const place = () => { if (mq.matches) { if (pk.nextSibling !== chips) chips.parentNode.insertBefore(pk, chips); } else if (pk.parentNode !== home) home.insertBefore(pk, after); };
+  mq.addEventListener("change", place); place(); }
+
+// Small phones: the lean text box moves up beside the Custom Lean heading so the slider gets the full width and every year label fits
+{ const mq = matchMedia("(max-width:420px)"), tx = $("leanText"), row = tx.parentNode, head = document.querySelector("h2.leanh");
+  const place = () => { if (mq.matches) { if (tx.parentNode !== head) head.insertBefore(tx, $("leanReset")); } else if (tx.parentNode !== row) row.appendChild(tx); leanMarks(); };
   mq.addEventListener("change", place); place(); }
 </script>
 </body>
