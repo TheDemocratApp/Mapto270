@@ -129,17 +129,28 @@ h1 b{color:var(--accent);font-weight:800}
 <style>
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #topCtl{align-items:flex-start;gap:10px 12px}
-/* Phones: the map comes straight after the tally and the one menu you choose first; the other controls follow it */
+/* Phones: tally, the two menus side by side, a collapsed Settings box, then the map; saved maps, lean chart and sliders follow */
+.setbtn{display:none}
 @media (max-width:620px){
+  .wrap{flex-direction:row;flex-wrap:wrap}
+  .wrap > *{flex:0 0 100%;min-width:0}
+  .wrap > .pubstrip{flex:0 0 100vw}
   #topCtl{display:contents}
-  #topCtl > .fld{order:3;width:100%}
+  #topCtl > .fld{order:5;flex:0 0 100%;min-width:0}
   #topCtl > .fld[hidden]{display:none}
-  #topCtl > .fld:has(#base), #topCtl > .fld:has(#tiltSrc), #topCtl > .fld:has(#gview), #topCtl > .fld:has(#chamber){order:1}
-  #topCtl > .fld:has(#base) > small{display:none}
-  .mapbox{order:2}
-  #cutRow{order:3}
-  .wrap > .leanlist{order:4;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:0;padding:12px 12px 8px}
-  #envs, #sliders, .notes, #publisher, footer.credits{order:5}
+  #topCtl > .fld:has(#base), #topCtl > .fld:has(#tiltSrc){order:1;flex:1 1 calc(50% - 6px)}
+  #topCtl > .fld:has(#base) .ctl, #topCtl > .fld:has(#tiltSrc) .ctl{width:100%;min-width:0;text-overflow:ellipsis}
+  #topCtl > .fld:has(#base) > small, #topCtl > .fld:has(#tiltSrc) > small{display:none}
+  #topCtl > .fld:has(#gview), #topCtl > .fld:has(#chamber){order:2}
+  .setbtn{order:3;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:10px 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+  .setbtn[hidden]{display:none}
+  .setbtn::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}
+  .setbtn[aria-expanded="true"]::after{transform:rotate(-135deg);margin-top:4px}
+  #topCtl > .fld:has(#tool), #cutRow{order:3}
+  .wrap:not(.setopen) #topCtl > .fld:has(#tool), .wrap:not(.setopen) #cutRow{display:none}
+  .mapbox{order:4}
+  .wrap > .leanlist{order:6;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:0;padding:12px 12px 8px}
+  #envs, #sliders, .notes, #publisher, footer.credits{order:7}
 }
 .fld{display:flex;flex-direction:column;gap:4px;max-width:100%}
 .fld:has(> [hidden]){display:none}
@@ -181,6 +192,7 @@ select.ctl{font-weight:600;max-width:100%}
 .cut .names{margin-top:2px} .cutline{align-items:flex-start}
 .cut label{font-size:13px;font-weight:700} .cut label.chk{font-weight:500;display:flex;gap:8px;align-items:flex-start} .cut label.chk input{width:18px;height:18px;flex:none;margin:1px 0 0} .cut input{width:100%;accent-color:var(--accent);margin:0}
 </style>
+<button type="button" class="setbtn" id="setBtn" aria-expanded="false">Settings</button>
 <section class="row" id="topCtl">
   <div class="fld"><label for="base">Starting map</label>
     <select class="ctl" id="base"></select>
@@ -1335,6 +1347,12 @@ paintRanges();
 { const mq = matchMedia("(max-width:620px)"), ll = $("leanList"), home = ll.parentNode, after = ll.nextSibling, wrap = document.querySelector(".wrap");
   const place = () => { if (mq.matches) { if (ll.parentNode !== wrap) wrap.insertBefore(ll, $("envs")); } else if (ll.parentNode !== home) home.insertBefore(ll, after); };
   mq.addEventListener("change", place); place(); }
+
+// Phones: Settings box (tap mode, which states start blank) opens and closes; hidden on tabs that have neither
+{ const btn = $("setBtn"), wrap = document.querySelector(".wrap");
+  btn.addEventListener("click", () => { const o = !wrap.classList.contains("setopen"); wrap.classList.toggle("setopen", o); btn.setAttribute("aria-expanded", o); });
+  const sync = () => { btn.hidden = $("tool").hidden && $("cutRow").hidden; };
+  const r1 = render; render = function(){ const out = r1.apply(this, arguments); sync(); return out; }; sync(); }
 </script>
 </body>
 </html>
