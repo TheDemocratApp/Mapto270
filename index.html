@@ -1212,12 +1212,18 @@ function leanMarks(){
     for (let k = 0; k < items.length - 1; k++) { const a = items[k], b = items[k + 1], d = GAP - (b.lx - a.lx); if (d > 0.01) { a.lx -= d / 2; b.lx += d / 2; moved = true; } }
     if (items[0].lx < lo) items[0].lx = lo; if (items[items.length - 1].lx > hi) items[items.length - 1].lx = hi;
     if (!moved) break; }
-  const H = 58, LBL = 31, TK = 10, on = it => Math.abs(cur - it.v) < 0.06, col = it => it.v > 0 ? "var(--d2)" : "var(--r2)";
+  // Leader lines are straight and square: up from the tick, across, then up to the label. Each one turns at its own height so none cross.
+  const px = v => Math.round(v) + 0.5; items.forEach(it => { it.tx = px(it.x); it.lx = px(it.lx); it.lev = 0; });
+  const L = items.filter(it => it.lx < it.tx), R = items.filter(it => it.lx > it.tx).reverse();
+  L.forEach((it, n) => { it.lev = n; }); R.forEach((it, n) => { it.lev = n; });
+  const maxLev = Math.max(0, ...items.map(it => it.lev)), ZONE = 7 + 3 * maxLev, LBL = 31, TK = 10, H = LBL + 2 + ZONE + TK;
+  const on = it => Math.abs(cur - it.v) < 0.06, col = it => it.v > 0 ? "var(--d2)" : "var(--r2)";
   const attrs = (it, cls) => `type="button" data-env="${it.i}" class="${cls} ${it.v > 0 ? "d" : "r"}${on(it) ? " on" : ""}" title="${it.y}: ${fmtM(it.v)}" aria-label="${it.y} lean, ${fmtM(it.v)}"`;
+  const path = it => { const top = LBL + 2, bot = H - TK, turn = Math.round(bot - 4 - 3 * it.lev) + 0.5; return it.lx === it.tx ? `M${it.tx} ${top}V${bot}` : `M${it.lx} ${top}V${turn}H${it.tx}V${bot}`; };
   box.style.height = H + "px";
-  box.innerHTML = `<svg width="${bw.width.toFixed(0)}" height="${H}" aria-hidden="true">` +
-    items.map(it => `<path d="M${it.lx.toFixed(1)} ${LBL + 2}L${it.x.toFixed(1)} ${H - TK - 1}" stroke="${col(it)}" stroke-width="${on(it) ? 1.6 : 1}" opacity="${on(it) ? 1 : 0.55}" fill="none"/>` +
-      `<rect x="${(it.x - 1.25).toFixed(1)}" y="${H - TK}" width="2.5" height="${TK}" fill="${col(it)}"/>`).join("") + `</svg>` +
+  box.innerHTML = `<svg width="${bw.width.toFixed(0)}" height="${H}" aria-hidden="true" shape-rendering="crispEdges">` +
+    items.map(it => `<path d="${path(it)}" stroke="${col(it)}" stroke-width="1" opacity="${on(it) ? 1 : 0.6}" fill="none"/>` +
+      `<rect x="${(it.tx - 1.5).toFixed(1)}" y="${H - TK}" width="3" height="${TK}" fill="${col(it)}"/>`).join("") + `</svg>` +
     items.map(it => `<button ${attrs(it, "yr")} style="left:${it.lx.toFixed(1)}px"><span>${it.y}</span></button>`).join("") +
     items.map(it => `<button ${attrs(it, "tk")} style="left:${it.x.toFixed(1)}px" tabindex="-1"></button>`).join("");
 }
