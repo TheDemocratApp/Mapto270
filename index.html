@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map to 270 · Interactive election maps</title>
+<meta name="description" content="Build and share US election maps. Paint states for 2028 president, Senate, governors and all 435 House districts, apply any election year's partisan lean, and drill into counties. Presented by The Democrat App">
+<meta property="og:title" content="Map to 270">
+<meta property="og:description" content="Build and share US election maps. Paint states for 2028 president, Senate, governors and all 435 House districts, apply any election year's partisan lean, and drill into counties. Presented by The Democrat App">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mapto270.com/">
+<link rel="canonical" href="https://mapto270.com/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236a3fd1'/%3E%3Ctext x='16' y='21' font-family='Arial' font-weight='700' font-size='13' fill='white' text-anchor='middle'%3E270%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one column, tally on top, map in the middle, controls under the thumb. */
+:root{
+  --bg:#f3f4f7; --panel:#ffffff; --ink:#131722; --mute:#5b6372; --line:#d5d9e2; --accent:#6a3fd1;
+  --d1:#1d4e9e; --d2:#4d84d3; --d3:#adc8ef; --d4:#dbe6f8; --r1:#b0202b; --r2:#dc6868; --r3:#f3b9b5; --r4:#fadfdc;
+  --toss:#c9b877; --none:#e1e4ea; --off:#eceef2; --stroke:#ffffff;
+  --font:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10131a; --panel:#191d27; --ink:#eef0f5; --mute:#9aa2b3; --line:#2e3442; --accent:#a98bf5;
+  --d1:#2f66c4; --d2:#5b8fdc; --d3:#a9c4ee; --d4:#d5e1f6; --r1:#c5303a; --r2:#e07272; --r3:#f1b4b0; --r4:#f8dbd8;
+  --toss:#bfae6c; --none:#343b4a; --off:#222733; --stroke:#10131a; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#10131a; --panel:#191d27; --ink:#eef0f5; --mute:#9aa2b3; --line:#2e3442; --accent:#a98bf5;
+  --d1:#2f66c4; --d2:#5b8fdc; --d3:#a9c4ee; --d4:#d5e1f6; --r1:#c5303a; --r2:#e07272; --r3:#f1b4b0; --r4:#f8dbd8;
+  --toss:#bfae6c; --none:#343b4a; --off:#222733; --stroke:#10131a; color-scheme:dark;}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{overflow-x:clip;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:980px;margin:0 auto;padding:14px 16px 40px;display:flex;flex-direction:column;gap:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:26px;font-weight:800;font-stretch:80%;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1 b{color:var(--accent);font-weight:800}
+.sub{color:var(--mute);font-size:13px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 14px;font-weight:600;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<header>
+  <h1>Map to <b>270</b></h1>
+  <span class="sub">Beta. Build a scenario, then share the link.</span>
+</header>
+<style>
+.pubstrip{background:#131722;border-bottom:1px solid #2e3442;color:#9aa2b3;font-size:13px;letter-spacing:.08em;text-transform:uppercase;text-align:center;white-space:nowrap;padding:6px 8px;line-height:1.2}
+.pubstrip a{color:#eef0f5;font-weight:600;text-decoration:none} .pubstrip a:hover,.pubstrip a:focus-visible{text-decoration:underline}
+@media (max-width:359px){.pubstrip{font-size:11.5px;letter-spacing:.05em}}
+.wrap > .pubstrip{width:100vw;margin-left:calc(50% - 50vw);border-top:1px solid #2e3442}
+</style>
+<nav class="tabs" id="tabs" aria-label="Map type">
+  <button data-mode="p" aria-pressed="true">President</button>
+  <button data-mode="s" aria-pressed="false">Senate</button>
+  <button data-mode="g" aria-pressed="false">Governors</button>
+  <button data-mode="h" aria-pressed="false">House</button>
+  <button data-mode="l" aria-pressed="false">Legislatures</button>
+</nav>
+<div class="pubstrip">Presented by <a href="#publisher" id="pubLink">The Democrat App</a></div>
+
+<style>
+.tally{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tally .nums{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.tally .side{display:flex;flex-direction:column}
+.tally .side.r{text-align:right}
+.tally .n{font-size:34px;font-weight:800;font-stretch:80%;line-height:1}
+.tally .d .n{color:var(--d1)} .tally .r .n{color:var(--r1)}
+.tally .lab{font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.tally .mid{text-align:center;font-size:12px;color:var(--mute);padding-bottom:3px}
+.bar{position:relative;display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--none);margin-top:8px}
+.bar i{display:block;height:100%}
+.barwrap{position:relative}
+.barwrap::after{content:"";position:absolute;left:50%;top:4px;bottom:-4px;width:2px;background:var(--ink)}
+.title{font-weight:700;font-size:14px;margin-bottom:6px}
+</style>
+<section class="tally" aria-live="polite">
+  <div class="title" id="scTitle"></div>
+  <div class="nums">
+    <div class="side d"><span class="lab">Democrats</span><span class="n" id="nD">0</span></div>
+    <div class="mid" id="mid"></div>
+    <div class="side r"><span class="lab">Republicans</span><span class="n" id="nR">0</span></div>
+  </div>
+  <div class="barwrap"><div class="bar" id="bar"></div></div>
+</section>
+
+<style>
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ctl{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:38px}
+select.ctl{font-weight:600;max-width:100%}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:8px 12px;font-weight:600;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.brush{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.brush button{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 9px;font-size:13px;font-weight:600;cursor:pointer}
+.brush button[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
+.sw{width:14px;height:14px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.15)}
+.c1{background:var(--d1)}.c2{background:var(--d2)}.c3{background:var(--d3)}.c4{background:var(--toss)}
+.c5{background:var(--r3)}.c8{background:var(--d4)}.c9{background:var(--r4)}.c6{background:var(--r2)}.c7{background:var(--r1)}.c0{background:var(--none)}
+.hint{color:var(--mute);font-size:13px}
+.cut{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;gap:4px}
+.cutline{display:flex;justify-content:space-between;align-items:center;gap:10px} .cutline .lbl{font-size:13px;font-weight:700}
+.step{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none} .step button{border:0;background:var(--bg);width:40px;height:34px;font-size:18px;font-weight:700;cursor:pointer} .step button+button{border-left:1px solid var(--line)}
+.cut label{font-size:13px;font-weight:700} .cut label.chk{font-weight:500;display:flex;gap:8px;align-items:flex-start} .cut label.chk input{width:18px;height:18px;flex:none;margin:1px 0 0} .cut input{width:100%;accent-color:var(--accent);margin:0}
+</style>
+<section class="row" id="topCtl">
+  <select class="ctl" id="base" aria-label="Starting point"></select>
+  <select class="ctl" id="tiltSrc" aria-label="State tilt source"><option value="a">Tilt from 2024 only</option><option value="b">Tilt from 2024 + 2026</option></select>
+  <div class="seg" id="tool" role="group" aria-label="Tool">
+    <button data-tool="paint" aria-pressed="true">Paint states</button>
+    <button data-tool="county" aria-pressed="false">Explore counties</button>
+  </div>
+  <div class="seg" id="gview" role="group" aria-label="Governor map" hidden>
+    <button data-g="1" aria-pressed="true">All 50 states</button>
+    <button data-g="0" aria-pressed="false">2028 races only</button>
+  </div>
+  <div class="seg" id="chamber" role="group" aria-label="Chamber" hidden>
+    <button data-ch="u" aria-pressed="true">State senates</button>
+    <button data-ch="l" aria-pressed="false">State houses</button>
+  </div>
+</section>
+<div class="cut" id="cutRow" hidden>
+  <div class="cutline"><span class="lbl">Swing states: within <output id="cutOut"></output> of the 2024 national partisan shift of R+1.5 <span class="hint" id="cutN"></span></span>
+    <span class="step"><button type="button" id="cutDown" aria-label="Lower the cutoff by one point">−</button><button type="button" id="cutUp" aria-label="Raise the cutoff by one point">+</button></span></div>
+  <label class="chk"><input type="checkbox" id="flip26" checked> Also blank states that flipped from Republican in 2024 to Democrats winning by D+4 or more in 2026</label>
+</div>
+
+<style>
+.mapbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;position:relative}
+#map{display:block;width:100%;height:auto;aspect-ratio:975/610;touch-action:manipulation}
+#map path{stroke:var(--stroke);stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}
+#map .r0{fill:var(--none)}#map .r1{fill:var(--d1)}#map .r2{fill:var(--d2)}#map .r3{fill:var(--d3)}#map .r4{fill:var(--toss)}
+#map .r8{fill:var(--d4)}#map .r9{fill:var(--r4)}
+#map .r5{fill:var(--r3)}#map .r6{fill:var(--r2)}#map .r7{fill:var(--r1)}#map .rx{fill:var(--off);cursor:default}
+#map #gD path{stroke-width:.5}
+#map #gD path.dim{opacity:.22}
+#map path.ol{fill:none;stroke:var(--ink);stroke-width:1.1;pointer-events:none;opacity:.6}
+#map path.sel{stroke:var(--ink);stroke-width:2.5}
+#map text{font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none;fill:#fff}
+@media (max-width:620px){#map text{font-size:17px}}
+#map text.dk{fill:#131722} #map text.mu{fill:var(--mute)}
+#back{position:absolute;left:14px;top:14px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;font-weight:600;cursor:pointer}
+.swingnote{font-size:13px;padding:8px 6px 2px;color:var(--mute)} .swingnote b{color:var(--ink)} .swingnote a,.notes a,.credits a{color:var(--accent);font-weight:700}
+.credits{color:var(--mute);font-size:12px;max-width:70ch;border-top:1px solid var(--line);padding-top:10px}
+#picker{position:absolute;z-index:5;width:268px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:6px}
+#picker .ph{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14px}
+#picker .ph button{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;padding:2px 6px;color:var(--mute)}
+#picker .pr{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#picker .pr.three{grid-template-columns:repeat(3,1fr)}
+#picker .pr button.dflt{background:var(--bg);color:var(--ink);border-color:var(--line)}
+#picker .pr button{border:2px solid transparent;border-radius:8px;padding:9px 2px;font-size:12px;font-weight:800;cursor:pointer;color:#fff}
+#picker .pr button.lt{color:#131722}
+#picker .pr button[aria-pressed="true"]{border-color:var(--ink)}
+#picker .pr button.c0{border-color:var(--line)}
+:root[data-theme="dark"] #picker .pr button.c0{color:#eef0f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #picker .pr button.c0{color:#eef0f5}}
+#picker .hist{font-size:12.5px;line-height:1.4;border-bottom:1px solid var(--line);padding-bottom:6px}
+#picker .hist b.d{color:var(--d2)} #picker .hist b.r{color:var(--r2)} #picker .hist small{color:var(--mute);display:block}
+.info{min-height:22px;font-size:14px;font-weight:600;padding:6px 6px 2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:6px 4px 2px}
+.chips button{border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:12px;font-weight:700;cursor:pointer;color:#fff;min-width:44px}
+.chips button.r0,.chips button.r3,.chips button.r4,.chips button.r5,.chips button.r8,.chips button.r9{color:#131722}
+.chips .r0{background:var(--none)}.chips .r1{background:var(--d1)}.chips .r2{background:var(--d2)}.chips .r3{background:var(--d3)}.chips .r4{background:var(--toss)}
+.chips .r8{background:var(--d4)}.chips .r9{background:var(--r4)}
+.chips .r5{background:var(--r3)}.chips .r6{background:var(--r2)}.chips .r7{background:var(--r1)}
+:root[data-theme="dark"] .chips button.r0{color:#eef0f5}
+#grid{display:none;flex-wrap:wrap;gap:10px 14px;padding:8px 4px}
+#grid .st{display:flex;flex-direction:column;gap:3px}
+#grid .st span{font-size:11px;font-weight:700;color:var(--mute)}
+#grid .seats{display:grid;grid-template-columns:repeat(var(--cols),15px);gap:2px}
+#grid .seats button{width:15px;height:15px;border:0;border-radius:3px;padding:0;cursor:pointer}
+#grid .r0{background:var(--none)}#grid .r1{background:var(--d1)}#grid .r2{background:var(--d2)}#grid .r3{background:var(--d3)}#grid .r4{background:var(--toss)}
+#grid .r8{background:var(--d4)}#grid .r9{background:var(--r4)}
+#grid .r5{background:var(--r3)}#grid .r6{background:var(--r2)}#grid .r7{background:var(--r1)}
+</style>
+<section class="mapbox">
+  <svg id="map" viewBox="0 0 975 610" role="img" aria-label="Map of the United States"><g id="gD"></g><g id="gS"></g><g id="gC"></g><g id="gL"></g><g id="gN"></g></svg>
+  <button id="back" hidden>Back to US map</button>
+  <div id="picker" role="dialog" aria-label="Choose a rating" hidden></div>
+  <div id="grid" aria-label="House seats by state"></div>
+  <div class="swingnote" id="swingNote" hidden></div>
+  <div class="swingnote" id="gaLink" hidden><a href="georgia/">Georgia street-level map of State Senate and House districts →</a></div>
+  <div class="chips" id="chips" aria-label="Small states and districts"></div>
+  <div class="info" id="info">Loading map…</div>
+</section>
+
+<style>
+.sliders{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 22px}
+.sliders h2,.notes h2{grid-column:1/-1;font-size:14px;margin:0;font-weight:700}
+.envs{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.envs h2{font-size:14px;margin:0;font-weight:700}
+.envs input{width:100%;accent-color:var(--accent);margin:0}
+.readout{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+#envYear{font-weight:700;font-size:15px}
+#envShift{font-size:26px;font-weight:800;font-stretch:80%;line-height:1}
+#envShift.d,#envYear b.d{color:var(--d1)} #envShift.r,#envYear b.r{color:var(--r1)}
+.own{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px}
+.own label{font-weight:700}
+.ownrow{display:flex;gap:10px;align-items:center}
+.ownrow input[type=range]{flex:1;min-width:0}
+#leanText{width:96px;flex:none;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;font-weight:800;text-align:center}
+#leanText.bad{border-color:var(--r1)}
+.ticks{display:grid;grid-template-columns:repeat(14,1fr);gap:0}
+.ticks button{border:0;background:none;padding:4px 0;font-size:10px;font-weight:700;color:var(--mute);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.ticks button i{width:8px;height:8px;border-radius:50%}
+.ticks button i.d{background:var(--d1)} .ticks button i.r{background:var(--r1)}
+.ticks button[aria-pressed="true"]{color:var(--ink)}
+.sl label{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
+.sl output{font-weight:800}
+.sl output.d{color:var(--d1)} .sl output.r{color:var(--r1)}
+.sl input{width:100%;accent-color:var(--accent)}
+.actions button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
+.actions button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.notes{color:var(--mute);font-size:13px;max-width:70ch}
+.notes ul{margin:6px 0 0;padding-left:18px}
+.notes li{margin-bottom:4px}
+</style>
+<section class="envs" id="envs">
+  <div class="readout"><span id="envYear"></span><span id="envShift"></span></div>
+  <h2>Historical Lean <span class="hint">apply any election year</span></h2>
+  <input type="range" id="envScale" min="0" max="13" step="1" value="12" aria-label="Election year">
+  <div class="ticks" id="envTicks"></div>
+  <div class="own">
+    <h2><label for="leanText">Custom Lean</label> <span class="hint">scale to any national lean</span></h2>
+    <div class="ownrow">
+      <input type="range" id="leanRange" min="-25" max="25" step="0.1" value="0" aria-label="National lean">
+      <input type="text" id="leanText" inputmode="text" autocomplete="off" spellcheck="false" placeholder="D+16.4" aria-describedby="leanHelp">
+    </div>
+    <div class="hint" id="leanHelp">Drag, or type a lean such as D+16.4, 16.4D or R+3, then press Enter.</div>
+  </div>
+  <div class="hint" id="envHint"></div>
+</section>
+<section class="sliders" id="sliders">
+  <h2>Swing the vote <span class="hint">shifts every margin, counties included</span></h2>
+  <div class="sl"><label for="sw0">National <output id="o0"></output></label><input type="range" id="sw0" min="-30" max="30" step="0.1" value="0"></div>
+  <div class="sl"><label for="sw1">Northeast <output id="o1"></output></label><input type="range" id="sw1" min="-30" max="30" step="0.1" value="0"></div>
+  <div class="sl"><label for="sw2">Midwest <output id="o2"></output></label><input type="range" id="sw2" min="-30" max="30" step="0.1" value="0"></div>
+  <div class="sl"><label for="sw3">South <output id="o3"></output></label><input type="range" id="sw3" min="-30" max="30" step="0.1" value="0"></div>
+  <div class="sl"><label for="sw4">West <output id="o4"></output></label><input type="range" id="sw4" min="-30" max="30" step="0.1" value="0"></div>
+</section>
+<section class="row actions">
+  <button class="pri" id="copyLink">Copy link to this map</button>
+  <button id="copy">Copy summary</button>
+  <button id="reset">Reset this map</button>
+  <span class="hint" id="shareHint">Your scenario is saved in the link, so anyone who opens it sees this exact map.</span>
+</section>
+<section class="notes">
+  <h2>About the data</h2>
+  <ul>
+    <li>Ratings from results: Tilt is under 1 point, Lean is 1 to 5, Likely is 5 to 15, Safe is 15 or more.</li>
+    <li>Presidential results are county returns added up by state. 2008, 2020 and 2024 match certified totals closely. The 2012 and 2016 files are near-final counts, so some margins run about a point more Republican than certified. Every state winner and electoral total is correct. 2016 shows pledged electors (306 to 232), before faithless votes.</li>
+    <li>Maine and Nebraska district margins are approximate. Alaska reports by district, so it is shown statewide. Connecticut has no 2024 county view because it switched to planning regions.</li>
+    <li>The default starting point is each state's built-in tilt: its 2024 presidential margin with the national R+1.5 removed, which is how it would vote in a tied national year. The "2024 + 2026" option averages that with a 2026 reading: the state's Senate and governor races averaged, minus the national D+14.2. That reading is noisy, because it reflects individual candidates and because wave years move red states more than blue ones. Eight states and DC have no usable 2026 reading and use 2024 alone.</li>
+    <li>"Swing states blank" leaves unassigned every state that voted within the cutoff (5 points by default) of the 2024 national partisan shift of R+1.5 in the presidential race. With the box ticked it also blanks states that flipped from Republican in 2024 to Democrats winning by D+4 or more in their 2026 statewide races. Nebraska's and Maine's 2nd districts are always included.</li>
+    <li>Custom Lean can be set from R+25 to D+25.</li>
+    <li>Historical Lean moves every state by the gap between the starting year's national vote and the chosen year's: the presidential popular vote, or the House popular vote in midterms. The 2026 figure is a near-final count. For Senate and governors it rates seats by state lean alone and ignores incumbents and candidates.</li>
+    <li>The Governors map shows all 50 states by default, colored by the party that holds each office after the 2026 elections. Winners of 2026 races are shown as governor even though they take office in January 2027. "2028 races only" narrows it to the 11 seats up that year.</li>
+    <li>Senate, governor and legislature starting points reflect the November 2026 elections. The Tennessee Senate seat is a 2028 special election.</li>
+    <li>The House map uses the district lines for the 2026 election. Missouri and Louisiana may show their previous lines, because the boundary set was published before those two were final. Districts are shaded by their 2026 margin. For California, New York, Ohio and Virginia the source had no district vote shares, so winners there are worked out from each state's seat total and a list of close races, and most have no margin. Results before 2026 are not loaded.</li>
+  </ul>
+</section>
+<style>
+.publisher{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 16px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;scroll-margin-top:12px}
+.publisher .lab{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.publisher h2{font-size:24px;font-weight:800;font-stretch:80%;margin:0}
+.publisher p{margin:0 0 6px;max-width:60ch}
+.publisher a.btn{display:inline-block;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none;border-radius:10px;padding:10px 16px}
+</style>
+<section class="publisher" id="publisher" aria-labelledby="pubHead">
+  <span class="lab">From our publisher</span>
+  <h2 id="pubHead">The Democrat App</h2>
+  <p>Enter your address and see every Democrat running where you live.</p>
+  <a class="btn" href="https://www.thedemocrat.app/" target="_blank" rel="noopener">Visit thedemocrat.app</a>
+</section>
+<footer class="credits">
+  MapTo270.com is published by The Democrat App. It is not affiliated with 270toWin. Congressional district map data by <a href="https://www.amcharts.com/" rel="noopener">amCharts</a>.
+  State and county shapes from the U.S. Census Bureau via US Atlas. County results from the tonmcg county-level results dataset. 2026 results from Wikipedia.
+</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+"use strict";
+// ---------- reference data ----------
+const ST = "AL01S AK02W AZ04W AR05S CA06W CO08W CT09N DE10S DC11S FL12S GA13S HI15W ID16W IL17M IN18M IA19M KS20M KY21S LA22S ME23N MD24S MA25N MI26M MN27M MS28S MO29M MT30W NE31M NV32W NH33N NJ34N NM35W NY36N NC37S ND38M OH39M OK40S OR41W PA42N RI44N SC45S SD46M TN47S TX48S UT49W VT50N VA51S WA53W WV54S WI55M WY56W"
+  .split(" ").map(s => ({ab: s.slice(0,2), fips: s.slice(2,4), reg: "NMSW".indexOf(s[4]) + 1}));
+const NAMES = {AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"};
+const BY_AB = Object.fromEntries(ST.map(s => [s.ab, s])), BY_FIPS = Object.fromEntries(ST.map(s => [s.fips, s]));
+const SMALL = ["VT","NH","MA","RI","CT","NJ","DE","MD","DC","HI"];
+const parseEV = s => Object.fromEntries(s.split(" ").map(k => [k.slice(0,2), +k.slice(2)]));
+const EV = {
+  a: parseEV("AL9 AK3 AZ10 AR6 CA55 CO9 CT7 DE3 DC3 FL27 GA15 HI4 ID4 IL21 IN11 IA7 KS6 KY8 LA9 ME4 MD10 MA12 MI17 MN10 MS6 MO11 MT3 NE5 NV5 NH4 NJ15 NM5 NY31 NC15 ND3 OH20 OK7 OR7 PA21 RI4 SC8 SD3 TN11 TX34 UT5 VT3 VA13 WA11 WV5 WI10 WY3"),
+  b: parseEV("AL9 AK3 AZ11 AR6 CA55 CO9 CT7 DE3 DC3 FL29 GA16 HI4 ID4 IL20 IN11 IA6 KS6 KY8 LA8 ME4 MD10 MA11 MI16 MN10 MS6 MO10 MT3 NE5 NV6 NH4 NJ14 NM5 NY29 NC15 ND3 OH18 OK7 OR7 PA20 RI4 SC9 SD3 TN11 TX38 UT6 VT3 VA13 WA12 WV5 WI10 WY3"),
+  c: parseEV("AL9 AK3 AZ11 AR6 CA54 CO10 CT7 DE3 DC3 FL30 GA16 HI4 ID4 IL19 IN11 IA6 KS6 KY8 LA8 ME4 MD10 MA11 MI15 MN10 MS6 MO10 MT4 NE5 NV6 NH4 NJ14 NM5 NY28 NC16 ND3 OH17 OK7 OR8 PA19 RI4 SC9 SD3 TN11 TX40 UT6 VT3 VA13 WA12 WV4 WI10 WY3")
+};
+// presidential starting points: [code, label, results-year index or -1, EV table]
+const PBASE = [["n28","2028, each state's built-in tilt",4,"c"],["w28","2028, swing states blank",4,"c"],["s28","2028, starting from 2024 results",4,"c"],["b28","2028, blank map",-1,"c"],["y24","2024 result",4,"c"],["y20","2020 result",3,"b"],["y16","2016 result",2,"b"],["y12","2012 result",1,"b"],["y08","2008 result",0,"a"]];
+const DIST = { // approximate D minus R margins by results-year index 0..4
+  ME1:[23,21.4,14.8,23,21], ME2:[11.3,8.6,-10.3,-7.4,-9], NE1:[-9.8,-16,-20.7,-15,-13], NE2:[1.2,-7.2,-2.2,6.5,4.6], NE3:[-39,-42,-54,-53,-54]};
+const DIST_REG = {ME1:1, ME2:1, NE1:2, NE2:2, NE3:2};
+const SEN = { // 2028 seats: [party, incumbent]
+  AL:["R","Katie Britt"],AK:["R","Lisa Murkowski"],AR:["R","John Boozman"],FL:["R","Ashley Moody"],ID:["R","Mike Crapo"],IN:["R","Todd Young"],IA:["R","Chuck Grassley"],KS:["R","Jerry Moran"],KY:["R","Rand Paul"],LA:["R","John Kennedy"],MO:["R","Eric Schmitt"],NC:["R","Ted Budd"],ND:["R","John Hoeven"],OK:["R","James Lankford"],SC:["R","Tim Scott"],SD:["R","John Thune"],UT:["R","Mike Lee"],WI:["R","Ron Johnson"],TN:["R","special election, appointee to be named"],
+  AZ:["D","Mark Kelly"],CA:["D","Alex Padilla"],CO:["D","Michael Bennet"],CT:["D","Richard Blumenthal"],GA:["D","Raphael Warnock"],HI:["D","Brian Schatz"],IL:["D","Tammy Duckworth"],MD:["D","Chris Van Hollen"],NV:["D","Catherine Cortez Masto"],NH:["D","Maggie Hassan"],NY:["D","Chuck Schumer, retiring"],OH:["D","Sherrod Brown"],OR:["D","Ron Wyden"],PA:["D","John Fetterman"],VT:["D","Peter Welch"],WA:["D","Patty Murray"]};
+const GOV = {DE:["D","Matt Meyer"],NC:["D","Josh Stein"],WA:["D","Bob Ferguson"],IN:["R","Mike Braun"],MO:["R","Mike Kehoe"],MT:["R","Greg Gianforte"],NH:["R","Kelly Ayotte"],ND:["R","Kelly Armstrong"],UT:["R","Spencer Cox"],VT:["R","Phil Scott"],WV:["R","Patrick Morrisey"]};
+// every governorship after the 2026 elections: [party, governor, next election]
+const GOVALL = {AL:["R","Tommy Tuberville",2030],AK:["D","Jonathan Kreiss-Tomkins",2030],AZ:["D","Katie Hobbs",2030],AR:["R","Sarah Huckabee Sanders",2030],CA:["D","Xavier Becerra",2030],CO:["D","Phil Weiser",2030],CT:["D","Ned Lamont",2030],FL:["R","Byron Donalds",2030],GA:["D","Keisha Lance Bottoms",2030],HI:["D","Josh Green",2030],ID:["R","Brad Little",2030],IL:["D","JB Pritzker",2030],IA:["D","Rob Sand",2030],KS:["D","Holscher",2030],ME:["D","Pingree",2030],MD:["D","Wes Moore",2030],MA:["D","Maura Healey",2030],MI:["D","Jocelyn Benson",2030],MN:["D","Amy Klobuchar",2030],NE:["R","Jim Pillen",2030],NV:["D","Aaron Ford",2030],NM:["D","Deb Haaland",2030],NY:["D","Kathy Hochul",2030],OH:["D","Amy Acton",2030],OK:["R","Mazzei",2030],OR:["D","Tina Kotek",2030],PA:["D","Josh Shapiro",2030],RI:["D","Helena Foulkes",2030],SC:["R","Wilson",2030],SD:["R","Larry Rhoden",2030],TN:["R","Marsha Blackburn",2030],TX:["D","Hinojosa",2030],WI:["D","David Crowley",2030],WY:["R","Barlow",2030],
+  KY:["D","Andy Beshear",2027],LA:["R","Jeff Landry",2027],MS:["R","Tate Reeves",2027],NJ:["D","Mikie Sherrill",2029],VA:["D","Abigail Spanberger",2029]};
+const HOUSE = "AL2.5 AK0.1 AZ5.4 AR0.4 CA48.4 CO7.1 CT5.0 DE1.0 FL8.20 GA5.9 HI2.0 ID0.2 IL14.3 IN3.6 IA3.1 KS1.3 KY2.4 LA1.5 ME1.1 MD7.1 MA9.0 MI9.4 MN5.3 MS1.3 MO3.5 MT1.1 NE1.2 NV4.0 NH2.0 NJ11.1 NM3.0 NY20.6 NC11.3 ND0.1 OH8.7 OK0.5 OR5.1 PA11.6 RI2.0 SC2.5 SD0.1 TN1.8 TX14.24 UT1.3 VT1.0 VA8.3 WA8.2 WV0.2 WI4.4 WY0.1"
+  .split(" ").map(s => { const [d,r,t] = s.slice(2).split(".").map(Number); return {ab: s.slice(0,2), d, r, t: t||0}; });
+const LEG_D = {u: "AZ CA CO CT DE HI IL ME MD MA MI MN NV NH NJ NM NY OR PA RI VT VA WA WI".split(" "),
+               l: "AZ CA CO CT DE GA HI IL ME MD MA MI MN NV NH NJ NM NY NC OR PA RI TX VT VA WA WI".split(" ")};
+// National lean by election year: presidential popular vote, or House popular vote in midterms (D minus R, points)
+const ENV = [["2000",0.5,"president"],["2002",-4.8,"House"],["2004",-2.5,"president"],["2006",7.9,"House"],["2008",7.3,"president"],["2010",-6.8,"House"],["2012",3.9,"president"],["2014",-5.7,"House"],["2016",2.1,"president"],["2018",8.6,"House"],["2020",4.5,"president"],["2022",-2.7,"House"],["2024",-1.5,"president"],["2026",14.2,"House"]];
+const fmtShift = v => Math.abs(v) < 0.05 ? "No shift" : "+" + Math.abs(v).toFixed(1) + (v > 0 ? "D" : "R");
+const RNAME = ["Unassigned","Safe D","Likely D","Lean D","Toss-up","Lean R","Likely R","Safe R","Tilt D","Tilt R"];
+for (const k in GOV) GOVALL[k] = [GOV[k][0], GOV[k][1], 2028];
+const MODES = {p:"President", s:"Senate", g:"Governors", h:"House", l:"Legislatures"};
+
+// ---------- state ----------
+const S = {mode:"p", base:{p:"n28", s:"i", g:"i", h:"i", l:"i"}, ch:"u", sw:[0,0,0,0,0], tilt:"a", cut:5, flip:true, gfull:true, tool:"paint", brush:1, zoom:null, selCounty:null,
+           ov:{p:{}, s:{}, g:{}, h:{}, l:{}}};
+let RES = null, GEO = null, HD = null, DGEO = null, path = d3.geoPath();
+const $ = id => document.getElementById(id);
+
+const pbase = () => PBASE.find(b => b[0] === S.base.p) || PBASE[0];
+const NAT = {};
+function natMargin(yi){ if (!(yi in NAT)) { let d = 0, r = 0, t = 0; for (const k in RES.states) { const a = RES.states[k][yi]; d += a[0]; r += a[1]; t += a[2]; } NAT[yi] = (d - r) * 100 / t; } return NAT[yi]; }
+const encLean = v => Math.round((v + 30) * 10).toString(36), decLean = c => Math.max(-25, Math.min(25, parseInt(c, 36) / 10 - 30)) || 0;
+// 2026 statewide margin (D minus R): average of that state's Senate and governor races, leaving out races without a normal two-party contest
+const M26 = {"AK":4.3,"AL":-6.8,"AR":-13.5,"AZ":12.6,"CA":29.2,"CO":26.4,"CT":18.6,"DE":27.1,"FL":-2.1,"GA":13.3,"HI":44.4,"IA":7.6,"ID":-24.8,"IL":24.4,"KS":3.0,"KY":-12.1,"LA":-1.8,"MA":29.9,"MD":29.6,"ME":11.4,"MI":8.9,"MN":11.5,"MS":0.9,"NC":19.7,"NE":-7.1,"NH":4.8,"NJ":27.9,"NM":20.6,"NV":7.3,"NY":19.4,"OH":6.6,"OK":-11.9,"OR":13.9,"PA":22.1,"RI":37.5,"SC":0.0,"SD":-27.0,"TN":-7.3,"TX":9.6,"VA":23.5,"WI":8.0,"WV":-20.3,"WY":-30.3};
+const NAT26 = 14.2;
+function blendTilt(ab){ const a = leanMargin(ab); return S.tilt === "a" || M26[ab] === undefined ? a : (a + M26[ab] - NAT26) / 2; }
+const stateAdj = ab => blendTilt(ab) - leanMargin(ab);
+// swing = within the cutoff of the national margin in the 2024 presidential race, or (optionally) flipped from Republican
+// in 2024 to Democrats winning by 4+ points in 2026. The two perennial swing districts always count.
+const m24 = ab => leanMargin(ab) + natMargin(4);   // actual 2024 presidential margin
+function isSwing(id){ if (id === "ME2" || id === "NE2") return true;
+  if (DIST[id]) return Math.abs(DIST[id][4] - natMargin(4)) <= S.cut;
+  return Math.abs(leanMargin(id)) <= S.cut || (S.flip && m24(id) < 0 && M26[id] >= 4); }
+const isTilt = () => S.base.p === "n28" || S.base.p === "w28";
+const tiltOff = () => isTilt() && RES ? natMargin(4) : 0;   // removes 2024's national mood, leaving each state's own tilt
+const baseNat = () => natMargin(pbase()[2]) - tiltOff();
+const envOf = m => { const b = S.base[m]; if (!b) return null;
+  if (b[0] === "c") { const v = decLean(b.slice(1)); return ["custom " + fmtM(v), v, "custom"]; }
+  return b[0] === "e" && ENV[+b.slice(1)] ? ENV[+b.slice(1)] : null; };
+function parseLean(txt){ const t = String(txt).toUpperCase().replace(/\s|POINTS?|PTS?/g, ""), n = t.match(/\d+(\.\d+)?/);
+  if (/^(EVEN|TIE|0)$/.test(t)) return 0; if (!n) return null;
+  const v = Math.min(25, +n[0]); return /R/.test(t) || (/^-/.test(t) && !/D/.test(t)) ? -v : v; }
+function leanMargin(ab){ const a = RES.states[ab][4]; return (a[0] - a[1]) * 100 / a[2] - natMargin(4); } // 2024 lean vs the nation
+const fmtM = m => Math.abs(m) < 0.05 ? "Even" : (m > 0 ? "D+" : "R+") + Math.abs(m).toFixed(1);
+const rate = m => m >= 15 ? 1 : m >= 5 ? 2 : m >= 1 ? 3 : m > 0 ? 8 : m === 0 ? 4 : m > -1 ? 9 : m > -5 ? 5 : m > -15 ? 6 : 7;
+
+const dname = id => NAMES[id.slice(0,2)] + (id.endsWith("-0") ? " at-large" : " " + id.slice(3));
+function units(mode){
+  if (mode === "p") return ST.map(s => s.ab).concat(Object.keys(DIST));
+  if (mode === "s") return ST.map(s => s.ab).filter(a => SEN[a]);
+  if (mode === "g") return ST.map(s => s.ab).filter(a => S.gfull ? a !== "DC" : GOV[a]);
+  if (mode === "h") return HOUSE.flatMap(h => { const n = h.d + h.r + h.t; return n === 1 ? [h.ab + "-0"] : Array.from({length: n}, (_, i) => h.ab + "-" + (i + 1)); });
+  return ["u","l"].flatMap(c => ST.filter(s => s.ab !== "DC" && !(c === "l" && s.ab === "NE")).map(s => c + s.ab));
+}
+function weight(id){
+  if (S.mode !== "p") return 1;
+  if (DIST[id]) return 1;
+  const ev = EV[pbase()[3]][id];
+  return id === "ME" || id === "NE" ? 2 : ev;
+}
+function margin(id){ // presidential margin incl. swing, or null
+  const yi = pbase()[2]; if (yi < 0 || !RES) return null;
+  let m, reg;
+  if (DIST[id]) { m = DIST[id][yi]; reg = DIST_REG[id]; }
+  else { const a = RES.states[id][yi]; m = (a[0] - a[1]) * 100 / a[2]; reg = BY_AB[id].reg; }
+  return m + S.sw[0] + S.sw[reg] - tiltOff() + (isTilt() ? stateAdj(DIST[id] ? id.slice(0,2) : id) : 0);
+}
+function baseVal(id){
+  const m = S.mode, blank = S.base[m] === "b";
+  if (m === "p") { if (S.base.p === "w28" && RES && isSwing(id)) return 0; const x = margin(id); return x === null ? 0 : rate(x); }
+  if (blank) return 0;
+  if ((m === "s" || m === "g") && envOf(m)) return RES ? rate(blendTilt(id) + envOf(m)[1]) : 0;
+  if (m === "s") return SEN[id][0] === "D" ? 1 : 7;
+  if (m === "g") return GOVALL[id][0] === "D" ? 1 : 7;
+  if (m === "h") { const r = HD && HD[id]; if (!r) return 0; return r[5] !== null ? rate(r[5]) : r[4] === "D" ? 1 : 7; }   // shade by 2026 margin where known
+  const ab = id.slice(1); if (ab === "AK") return 4; if (ab === "NE") return 4;
+  return LEG_D[id[0]].includes(ab) ? 1 : 7;
+}
+const val = id => { const o = S.ov[S.mode][id]; return o === 10 ? 0 : o || baseVal(id); };   // 10 = the user set it to blank
+function unitFor(ab){ // unit id for a state on the map in the current mode, or null
+  const m = S.mode;
+  if (m === "p") return ab;
+  if (m === "s") return SEN[ab] ? ab : null;
+  if (m === "g") return (S.gfull ? ab !== "DC" : GOV[ab]) ? ab : null;
+  if (m === "l") return ab === "DC" || (S.ch === "l" && ab === "NE") ? null : S.ch + ab;
+  return null;
+}
+function describe(id){
+  const m = S.mode, v = val(id), tag = " · " + RNAME[v];
+  if (m === "p") {
+    const nm = DIST[id] ? (id.startsWith("ME") ? "Maine" : "Nebraska") + " district " + id[2] : NAMES[id];
+    const x = margin(id), w = weight(id);
+    const tl = isTilt() && !DIST[id] && RES ? " · tilt " + fmtM(blendTilt(id)) : "";
+    return nm + " · " + w + (w === 1 ? " electoral vote" : " electoral votes") + (x !== null ? " · " + fmtM(x) : "") + tl + (S.ov.p[id] ? (S.ov.p[id] === 10 ? " · set to no pick" : " · painted " + RNAME[v]) : "");
+  }
+  const ev = (m === "s" || m === "g") && envOf(m) && RES ? " · state lean " + fmtM(blendTilt(id) + envOf(m)[1]) : "";
+  if (m === "s") return NAMES[id] + " · " + SEN[id][1] + " (" + SEN[id][0] + ")" + ev + tag;
+  if (m === "g") return NAMES[id] + " · Gov. " + GOVALL[id][1] + " (" + GOVALL[id][0] + ") · next election " + GOVALL[id][2] + ev + tag;
+  if (m === "h") { const r = HD && HD[id]; return dname(id) + (r ? " · 2026: " + (r[4] === "D" ? r[0] : r[2]) + " (" + r[4] + ") won" + (r[5] !== null ? " by " + Math.abs(r[5]).toFixed(1) : "") : "") + tag; }
+  const ab = id.slice(1), ch = id[0] === "u" ? "Senate" : "House";
+  if (ab === "AK" && !S.ov.l[id]) return "Alaska " + ch + " · bipartisan coalition";
+  if (ab === "NE" && !S.ov.l[id]) return "Nebraska Legislature · officially nonpartisan, one chamber";
+  return NAMES[ab] + " " + ch + tag;
+}
+
+// ---------- rendering ----------
+function buildMap(){
+  const states = topojson.feature(GEO, GEO.objects.states).features;
+  const gS = d3.select("#gS"), gL = d3.select("#gL");
+  gS.selectAll("path").data(states).join("path").attr("d", path).attr("data-st", d => BY_FIPS[d.id] ? BY_FIPS[d.id].ab : "");
+  const nudge = {MI:[12,26], FL:[14,4], LA:[-9,0], CA:[-8,0], ID:[0,14], KY:[6,2], WV:[-3,3], VA:[6,2], MN:[-6,0], TX:[6,0], OK:[10,2], NY:[6,0], TN:[0,1]};
+  gL.selectAll("text").data(states.filter(d => BY_FIPS[d.id] && !SMALL.includes(BY_FIPS[d.id].ab))).join("text")
+    .attr("data-st", d => BY_FIPS[d.id].ab)
+    .attr("transform", d => { const c = path.centroid(d), n = nudge[BY_FIPS[d.id].ab] || [0,0]; return `translate(${c[0]+n[0]},${c[1]+n[1]})`; })
+    .text(d => BY_FIPS[d.id].ab);
+}
+function buildBrush(){}
+function buildDistricts(){
+  d3.select("#gD").selectAll("path").data(Object.entries(DGEO)).join("path").attr("d", d => d[1]).attr("data-d", d => d[0]);
+}
+function buildGrid(){}
+function render(){
+  if (pickId && !UNIT_OK()) closePicker();
+  const m = S.mode, isMap = true, hasRes = m === "p" && pbase()[2] >= 0;
+  if (!hasRes && S.tool === "county") { S.tool = "paint"; S.zoom = null; }
+  if (m === "p" ? S.tool !== "county" : m !== "h") S.zoom = null;
+  // controls
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m));
+  const opts = m === "p" ? PBASE.map(b => [b[0], b[1]]) :
+    [["i", m === "h" ? "Start from 2026 results" : m === "l" ? "Current control" : m === "g" ? "Current party holds" : "2028, incumbent party holds"], ["b", "Blank map"]]
+      .concat(m === "s" || m === "g" ? ENV.map((e, i) => ["e" + i, "State lean with " + e[0] + "'s national lean (" + fmtM(e[1]) + ")"]).reverse()
+        .concat((m === "s" || m === "g") && S.base[m][0] === "c" ? [[S.base[m], "State lean with a " + envOf(m)[0] + " national lean"]] : []) : []);
+  $("base").innerHTML = opts.map(o => `<option value="${o[0]}"${o[0] === S.base[m] ? " selected" : ""}>${o[1]}</option>`).join("");
+  $("tool").hidden = !hasRes;
+  const sw28 = m === "p" && S.base.p === "w28";
+  $("cutRow").hidden = !sw28;
+  $("swingNote").hidden = !(sw28 && RES && !S.zoom);
+  if (sw28 && RES) { const sts = ST.map(x => x.ab), close = sts.filter(a => Math.abs(leanMargin(a)) <= S.cut), flips = sts.filter(a => isSwing(a) && !close.includes(a));
+    $("swingNote").innerHTML = "<b>Blank swing states.</b> Within " + S.cut + " points of the 2024 national partisan shift of " + fmtM(natMargin(4)) + ": " + (close.join(", ") || "none") + "." +
+      (S.flip ? " Flipped from Republican in 2024 to Democrats winning by D+4 or more in 2026: " + (flips.join(", ") || "none") + "." : "") + " Swing districts: NE-2, ME-2."; }
+  if (sw28) { $("flip26").checked = S.flip; $("cutOut").textContent = S.cut + " points";
+    $("cutN").textContent = RES ? "· " + units("p").filter(isSwing).length + " blank" : ""; }
+  $("tiltSrc").hidden = !((m === "p" && isTilt()) || ((m === "s" || m === "g") && envOf(m))); $("tiltSrc").value = S.tilt; $("chamber").hidden = m !== "l";
+  document.querySelectorAll("#tool button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === S.tool));
+  $("gaLink").hidden = m !== "l";
+  $("gview").hidden = m !== "g";
+  document.querySelectorAll("#gview button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.g === "1") === S.gfull));
+  document.querySelectorAll("#chamber button").forEach(b => b.setAttribute("aria-pressed", b.dataset.ch === S.ch));
+  $("sliders").hidden = !hasRes;
+  const envOn = hasRes || m === "s" || m === "g";
+  $("envs").hidden = !envOn;
+  if (envOn && RES) {
+    const tilt = m !== "p" || isTilt(), base = m === "p" ? baseNat() : 0, baseYr = RES.years[pbase()[2]];
+    const cur = m === "p" ? base + S.sw[0] : (envOf(m) ? envOf(m)[1] : null);
+    let idx = cur === null ? -1 : ENV.findIndex(e => Math.abs(cur - e[1]) < 0.06);
+    if (idx >= 0) S.envIdx = idx;
+    if (document.activeElement !== $("envScale")) $("envScale").value = idx >= 0 ? idx : (S.envIdx ?? 12);
+    const cls = v => v > 0.05 ? "d" : v < -0.05 ? "r" : "";
+    $("envTicks").innerHTML = ENV.map((e, i) => `<button data-env="${i}" aria-pressed="${i === idx}" aria-label="${e[0]}, ${fmtM(e[1])}"><i class="${cls(e[1])}"></i>'${e[0].slice(2)}</button>`).join("");
+    if (document.activeElement !== $("leanRange")) $("leanRange").value = cur === null ? 0 : cur;
+    if (document.activeElement !== $("leanText")) { $("leanText").value = cur === null ? "" : fmtM(cur); $("leanText").classList.remove("bad"); }
+    if (cur === null) { $("envYear").textContent = "Scale is off"; $("envShift").textContent = ""; $("envHint").textContent = "Slide to a year to rate each seat by its state's 2024 lean plus that year's shift."; }
+    else {
+      const sh = cur - base;
+      $("envYear").innerHTML = (idx >= 0 ? ENV[idx][0] + " lean · nation " : Math.abs(cur) < 0.05 ? "Neutral year · nation " : "Custom · nation ") + `<b class="${cls(cur)}">${fmtM(cur)}</b>`;
+      $("envShift").textContent = fmtShift(sh); $("envShift").className = cls(sh);
+      $("envHint").textContent = (tilt ? "Added to each state's built-in tilt (" + (S.tilt === "a" ? "2024 result with the national mood removed" : "2024 and 2026 results with each year's national mood removed, averaged") + ")" : "Shift from the " + baseYr + " presidential vote (" + fmtM(base) + ")") + (idx >= 0 ? ", using the " + ENV[idx][0] + " " + ENV[idx][2] + " popular vote." : ".");
+    }
+  }
+  S.sw.forEach((v, i) => { if (document.activeElement !== $("sw" + i)) $("sw" + i).value = v; const o = $("o" + i); o.textContent = fmtShift(v); o.className = v > 0 ? "d" : v < 0 ? "r" : ""; });
+  // map or grid
+  $("map").style.display = isMap ? "block" : "none"; $("grid").style.display = isMap ? "none" : "flex";
+  if (isMap && GEO) {
+    document.querySelectorAll("#gS path").forEach(p => { const u = unitFor(p.dataset.st); p.setAttribute("class", m === "h" ? "ol" : u ? "r" + val(u) : "rx"); });
+    $("gD").style.display = m === "h" ? "" : "none";
+    if (m === "h") document.querySelectorAll("#gD path").forEach(p => p.setAttribute("class", "r" + val(p.dataset.d) + (S.zoom && p.dataset.d.slice(0,2) !== S.zoom ? " dim" : "")));
+    document.querySelectorAll("#gL text").forEach(t => { const u = unitFor(t.dataset.st), v = u ? val(u) : -1;
+      t.setAttribute("class", v < 0 ? "mu" : (v === 0 || v === 3 || v === 4 || v === 5 || v === 8 || v === 9) ? "dk" : ""); t.style.display = S.zoom || m === "h" ? "none" : ""; });
+    drawZoom();
+  } else if (!isMap) document.querySelectorAll("#grid button").forEach(b => b.className = "r" + val(b.dataset.u));
+  // chips
+  let chips = [];
+  if (isMap && !S.zoom) {
+    chips = SMALL.filter(a => unitFor(a)).map(a => [unitFor(a), a + (m === "p" ? " " + weight(a) : "")]);
+    if (m === "p") chips = chips.concat(Object.keys(DIST).map(k => [k, k.slice(0,2) + "-" + k[2]]));
+  }
+  $("chips").innerHTML = chips.map(c => `<button data-u="${c[0]}" class="r${val(c[0])}">${c[1]}</button>`).join("");
+  tally(); syncHash();
+}
+function tally(){
+  const m = S.mode, ids = m === "l" ? units("l").filter(i => i[0] === S.ch) : units(m);
+  const seg = [0,0,0,0,0,0,0,0,0,0]; ids.forEach(id => seg[val(id)] += weight(id));
+  const hold = m === "s" ? [40,25] : m === "g" && !S.gfull ? [27,12] : [0,0];
+  const D = seg[1] + seg[2] + seg[3] + seg[8] + hold[0], R = seg[5] + seg[6] + seg[7] + seg[9] + hold[1], open = seg[0] + seg[4], tot = D + R + open;
+  $("nD").textContent = D; $("nR").textContent = R;
+  const need = {p:"270 to win", s:"51 for a majority", g:"26 for a majority", h:"218 for a majority", l:""}[m];
+  $("mid").innerHTML = (open ? open + (m === "l" ? " other or open" : " toss-up or open") + "<br>" : "") + need;
+  const parts = [["c1", hold[0], .55],["c1", seg[1]],["c2", seg[2]],["c3", seg[3]],["c8", seg[8]],["c4", seg[4]],["c0", seg[0]],["c9", seg[9]],["c5", seg[5]],["c6", seg[6]],["c7", seg[7]],["c7", hold[1], .55]];
+  $("bar").innerHTML = parts.filter(p => p[1]).map(p => `<i class="${p[0]}" style="width:${p[1] * 100 / tot}%${p[2] ? ";opacity:" + p[2] : ""}"></i>`).join("");
+  const changed = Object.keys(S.ov[m]).length || (m === "p" && S.sw.some(Boolean));
+  let t;
+  if (m === "p") { const b = pbase(); t = b[0][0] === "y" ? (changed ? b[1].slice(0,4) + " what-if" : b[1].slice(0,4) + " presidential result") : "2028 presidential scenario"; }
+  else t = {s:"2028 Senate scenario", g: S.gfull ? "All 50 governors" : "Governors after 2028", h:"U.S. House scenario", l: S.ch === "u" ? "State senates by party control" : "State houses by party control"}[m];
+  if (m === "p" && isTilt() && RES && S.sw.some(Boolean)) t += " · national lean " + fmtM(S.sw[0]) + (S.sw.slice(1).some(Boolean) ? " plus regional swings" : "");
+  if ((m === "s" || m === "g") && envOf(m)) t += " · " + envOf(m)[0] + " lean";
+  if (hold[0]) t += ` · ${hold[0]} D and ${hold[1]} R seats are not up`;
+  $("scTitle").textContent = t;
+  S.summary = `Map to 270 · ${t.split(" · ")[0]}: Democrats ${D}, Republicans ${R}` + (open ? `, toss-up or open ${open}` : "");
+}
+function drawZoom(){
+  const gC = d3.select("#gC"), svg = $("map");
+  $("back").hidden = !S.zoom;
+  d3.select("#gN").selectAll("*").remove();
+  if (S.mode === "h") {
+    gC.selectAll("*").remove(); d3.select("#gS").style("opacity", 1);
+    if (!S.zoom) { svg.setAttribute("viewBox", "0 0 975 610"); return; }
+    const sf = topojson.feature(GEO, GEO.objects.states).features.find(f => f.id === BY_AB[S.zoom].fips);
+    const [[x0,y0],[x1,y1]] = path.bounds(sf), pad = Math.max(x1 - x0, y1 - y0) * .06; let w = x1 - x0 + pad * 2, h = y1 - y0 + pad * 2; const ar = 975 / 610;
+    if (w / h > ar) h = w / ar; else w = h * ar;
+    svg.setAttribute("viewBox", `${(x0 + x1) / 2 - w / 2} ${(y0 + y1) / 2 - h / 2} ${w} ${h}`);
+    const gN = d3.select("#gN");
+    document.querySelectorAll(`#gD path[data-d^="${S.zoom}-"]`).forEach(el => { const bb = el.getBBox(), v = val(el.dataset.d), n = el.dataset.d.slice(3);
+      gN.append("text").attr("x", bb.x + bb.width / 2).attr("y", bb.y + bb.height / 2).attr("class", [0,3,4,5,8,9].includes(v) ? "dk" : "").style("font-size", (w / 42) + "px").text(n === "0" ? "AL" : n); });
+    return;
+  }
+  if (!S.zoom) { gC.selectAll("*").remove(); svg.setAttribute("viewBox", "0 0 975 610"); d3.select("#gS").style("opacity", 1); return; }
+  const st = BY_AB[S.zoom], yi = pbase()[2], shift = S.sw[0] + S.sw[st.reg] - tiltOff() + (isTilt() ? stateAdj(st.ab) : 0);
+  const feats = topojson.feature(GEO, GEO.objects.counties).features.filter(f => f.id.slice(0,2) === st.fips);
+  const sf = topojson.feature(GEO, GEO.objects.states).features.find(f => f.id === st.fips);
+  const [[x0,y0],[x1,y1]] = path.bounds(sf), pad = Math.max(x1 - x0, y1 - y0) * .06;
+  let w = x1 - x0 + pad * 2, h = y1 - y0 + pad * 2; const ar = 975 / 610;
+  if (w / h > ar) { const nh = w / ar; y0 - 0; h = nh; } else { w = h * ar; }
+  svg.setAttribute("viewBox", `${(x0 + x1) / 2 - w / 2} ${(y0 + y1) / 2 - h / 2} ${w} ${h}`);
+  d3.select("#gS").style("opacity", .15);
+  gC.selectAll("path").data(feats, d => d.id).join("path").attr("d", path).attr("data-c", d => d.id)
+    .attr("class", d => { const cm = countyMargin(d.id, yi, shift); return (cm === null ? "rx" : "r" + rate(cm)) + (d.id === S.selCounty ? " sel" : ""); });
+}
+function countyRow(fips, yi){
+  if (fips.startsWith("02")) return RES.states.AK[yi];
+  const alias = {"46102":"46113"}; const c = RES.counties[fips] || RES.counties[alias[fips]]; return c ? c[yi] : null;
+}
+function countyMargin(fips, yi, shift){ const a = countyRow(fips, yi); return a && a[2] ? (a[0] - a[1]) * 100 / a[2] + shift : null; }
+function countyInfo(fips){
+  const st = BY_FIPS[fips.slice(0,2)], yi = pbase()[2], shift = S.sw[0] + S.sw[st.reg] - tiltOff() + (isTilt() ? stateAdj(st.ab) : 0), a = countyRow(fips, yi);
+  const f = GEO.objects.counties.geometries.find(g => g.id === fips), nm = (f ? f.properties.name : "County") + ", " + st.ab;
+  if (st.ab === "AK") return "Alaska reports by district, shown statewide · " + fmtM(countyMargin(fips, yi, shift));
+  if (!a) return nm + " · no county results for this year";
+  return `${nm} · ${fmtM(countyMargin(fips, yi, shift))} · ${RES.years[yi]} vote: D ${a[0].toLocaleString()}, R ${a[1].toLocaleString()}` + (shift ? " (before swing)" : "");
+}
+
+// ---------- share link ----------
+const UNIT_CACHE = {};
+const ukey = m => m === "g" ? (S.gfull ? "gF" : "gR") : m;
+function encode(){
+  const m = S.mode, ids = UNIT_CACHE[ukey(m)] || (UNIT_CACHE[ukey(m)] = units(m)), vals = ids.map(id => S.ov[m][id] || 0);
+  while (vals.length && !vals[vals.length - 1]) vals.pop();
+  let runs = "";
+  for (let i = 0; i < vals.length;) { let j = i; while (j < vals.length && vals[j] === vals[i] && j - i < 26) j++; runs += (vals[i] === 10 ? "x" : vals[i]) + String.fromCharCode(96 + j - i); i = j; }
+  const sw = S.sw.map(v => Math.round((v + 30) * 10).toString(36).padStart(2, "0")).join("");
+  return [m, S.base[m] + (m === "l" ? S.ch : ""), m === "p" ? sw + S.tilt + S.cut.toString(36) + (S.flip ? 1 : 0) : S.tilt + (m === "g" && !S.gfull ? "r" : ""), runs || "x"].join("-");
+}
+function decode(h){
+  try {
+    const [m, b, sw, runs] = h.replace(/^#/, "").split("-");
+    if (!MODES[m] || !b) return false;
+    S.mode = m;
+    if (m === "l") { S.base.l = b[0] === "b" ? "b" : "i"; S.ch = b[1] === "l" ? "l" : "u"; }
+    else if (m === "p") S.base.p = PBASE.some(x => x[0] === b) ? b : "n28";
+    else S.base[m] = b === "b" ? "b" : ((m === "s" || m === "g") && (/^e\d{1,2}$/.test(b) && ENV[+b.slice(1)] || /^c[0-9a-z]{1,2}$/.test(b))) ? b : "i";
+    S.sw = m === "p" && sw && sw.length === 10 ? [0,1,2,3,4].map(i => Math.max(-30, Math.min(30, parseInt(sw.substr(i * 2, 2), 36) / 10 - 30)) || 0) : [0,0,0,0,0];
+    S.tilt = (m === "p" ? (sw || "")[10] : (sw || "")[0]) === "b" ? "b" : "a";
+    if (m === "g") S.gfull = (sw || "")[1] !== "r";
+    if (m === "p") { const c = parseInt((sw || "")[11], 36); S.cut = c >= 2 && c <= 20 ? c : 5; S.flip = (sw || "")[12] !== "0"; }
+    const ids = UNIT_CACHE[ukey(m)] || (UNIT_CACHE[ukey(m)] = units(m)), ov = {}; let k = 0;
+    if (runs && runs !== "x") for (let i = 0; i + 1 < runs.length; i += 2) { const v = runs[i] === "x" ? 10 : +runs[i], n = runs.charCodeAt(i + 1) - 96; for (let j = 0; j < n; j++, k++) if (v >= 1 && v <= 10 && ids[k]) ov[ids[k]] = v; }
+    S.ov[m] = ov; return true;
+  } catch (e) { return false; }
+}
+let lastHash = "", hashTimer = 0;
+function syncHash(){
+  clearTimeout(hashTimer);
+  hashTimer = setTimeout(() => { const h = encode(); if (h === lastHash) return; lastHash = h; try { location.replace("#" + h); } catch (e) {} }, 350);
+}
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h && h !== lastHash && decode(h)) { lastHash = h; render(); } });
+
+// ---------- interaction ----------
+let pickId = null;
+const UNIT_OK = () => (UNIT_CACHE[ukey(S.mode)] || (UNIT_CACHE[ukey(S.mode)] = units(S.mode))).includes(pickId) && S.tool !== "county";
+function setRating(id, v){ const ov = S.ov[S.mode]; if (v < 0) delete ov[id]; else ov[id] = v || 10; closePicker(); render(); $("info").textContent = describe(id); }
+function closePicker(){ pickId = null; $("picker").hidden = true; }
+function openPicker(id, e){
+  pickId = id; const mine = S.ov[S.mode][id] || 0, cur = val(id), el = $("picker"), box = el.parentElement.getBoundingClientRect();
+  const btn = (v, lbl) => `<button data-v="${v}" class="c${v}${[0,3,4,5,8,9].includes(v) ? " lt" : ""}" aria-pressed="${v === cur}">${lbl}</button>`;
+  const nm = S.mode === "h" ? dname(id) : DIST[id] ? id.slice(0,2) + "-" + id[2] : NAMES[id.replace(/^[ul](?=[A-Z]{2}$)/, "")] || id;
+  let hist = "";
+  if (S.mode === "h" && HD && HD[id]) { const r = HD[id], mg = r[5] !== null ? (r[5] >= 0 ? "D+" : "R+") + Math.abs(r[5]).toFixed(1) : "";
+    hist = `<div class="hist"><b>2026:</b> ` + (r[1] !== null
+      ? `<b class="d">${r[0] || "no Democrat"}${r[0] ? " " + r[1] + "%" : ""}</b> · <b class="r">${r[2] || "no Republican"}${r[2] ? " " + r[3] + "%" : ""}</b> · ${mg}`
+      : `<b class="${r[4] === "D" ? "d" : "r"}">${r[4] === "D" ? r[0] : r[2]} (${r[4]}) won</b>${mg ? " by " + Math.abs(r[5]).toFixed(1) : ""}<small>Vote shares not loaded for this district</small>`) +
+      `<small>Earlier elections not loaded yet</small></div>`; }
+  el.innerHTML = `<div class="ph"><span>${nm}</span><button data-x="1" aria-label="Close">×</button></div>` + hist +
+    `<div class="pr">${btn(1,"Safe")}${btn(2,"Likely")}${btn(3,"Lean")}${btn(8,"Tilt")}</div>` +
+    `<div class="pr three">${btn(4,"Toss-up")}${btn(0,"No pick")}<button data-v="-1" class="dflt">Default</button></div>` +
+    `<div class="pr">${btn(9,"Tilt")}${btn(5,"Lean")}${btn(6,"Likely")}${btn(7,"Safe")}</div>`;
+  el.hidden = false;
+  const w = el.offsetWidth, h = el.offsetHeight; let x = e.clientX - box.left - w / 2, y = e.clientY - box.top + 14;
+  x = Math.max(6, Math.min(box.width - w - 6, x)); if (y + h > box.height - 6) y = Math.max(6, e.clientY - box.top - h - 14);
+  el.style.left = x + "px"; el.style.top = y + "px";
+  $("info").textContent = describe(id);
+}
+$("picker").addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button"); if (!b || !pickId) return; if (b.dataset.x) return closePicker(); setRating(pickId, +b.dataset.v); });
+document.addEventListener("click", e => { if (pickId && !e.target.closest("#picker, [data-st], [data-u], [data-d]")) closePicker(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePicker(); });
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.mode = b.dataset.mode; S.zoom = null; $("info").textContent = helpText(); render(); });
+$("base").addEventListener("change", e => { S.base[S.mode] = e.target.value; S.selCounty = null; if (S.mode === "p") S.sw = [0,0,0,0,0]; render(); $("info").textContent = helpText(); });
+const stepCut = d => { S.cut = Math.max(2, Math.min(20, S.cut + d)); render(); };
+$("cutDown").addEventListener("click", () => stepCut(-1)); $("cutUp").addEventListener("click", () => stepCut(1));
+$("flip26").addEventListener("change", e => { S.flip = e.target.checked; render(); });
+$("tiltSrc").addEventListener("change", e => { S.tilt = e.target.value === "b" ? "b" : "a"; render(); });
+$("tool").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.tool = b.dataset.tool; S.zoom = null; render(); $("info").textContent = helpText(); });
+$("gview").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.gfull = b.dataset.g === "1"; closePicker(); render(); });
+$("chamber").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.ch = b.dataset.ch; render(); });
+function applyEnv(i){ if (!RES || !ENV[i]) return; const env = ENV[i]; S.envIdx = i;
+  if (S.mode === "p") S.sw[0] = Math.max(-30, Math.min(30, Math.round((env[1] - baseNat()) * 10) / 10));
+  else S.base[S.mode] = "e" + i;
+  render(); }
+function applyLean(v){ if (!RES || v === null || isNaN(v)) return; v = Math.max(-25, Math.min(25, Math.round(v * 10) / 10));
+  if (S.mode === "p") S.sw[0] = Math.max(-30, Math.min(30, Math.round((v - baseNat()) * 10) / 10));
+  else S.base[S.mode] = "c" + encLean(v);
+  render(); }
+$("leanRange").addEventListener("input", e => applyLean(+e.target.value));
+$("leanText").addEventListener("change", e => { const v = parseLean(e.target.value); if (v === null) { e.target.classList.add("bad"); return; } e.target.blur(); applyLean(v); });
+$("leanText").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); e.target.dispatchEvent(new Event("change")); } });
+$("envScale").addEventListener("input", e => applyEnv(+e.target.value));
+$("envTicks").addEventListener("click", e => { const b = e.target.closest("button"); if (b) applyEnv(+b.dataset.env); });
+$("map").addEventListener("click", e => {
+  const dp = e.target.closest("[data-d]");
+  if (dp && S.mode === "h") { const id = dp.dataset.d, st = id.slice(0,2), single = id.endsWith("-0");
+    if (S.zoom !== st && !single) { closePicker(); S.zoom = st; render(); $("info").textContent = NAMES[st] + " · tap a district to see its history and pick a color"; return; }
+    openPicker(id, e); return; }
+  const c = e.target.closest("[data-c]");
+  if (c) { S.selCounty = c.dataset.c; drawZoom(); $("info").textContent = countyInfo(S.selCounty); return; }
+  const p = e.target.closest("[data-st]"); if (!p || !p.dataset.st) return;
+  const ab = p.dataset.st;
+  if (S.tool === "county" && S.mode === "p") { S.zoom = ab; S.selCounty = null; render(); $("info").textContent = NAMES[ab] + " · " + fmtM(margin(ab)) + " · tap a county"; return; }
+  const u = unitFor(ab);
+  if (!u) { closePicker(); $("info").textContent = NAMES[ab] + " · " + (S.mode === "l" ? "no chamber here" : "no seat up in 2028"); return; }
+  openPicker(u, e);
+});
+$("map").addEventListener("mousemove", e => {
+  if (S.zoom) return; const p = e.target.closest("[data-st]"); if (!p || !p.dataset.st) return;
+  const u = unitFor(p.dataset.st); if (u) $("info").textContent = describe(u);
+});
+$("chips").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  if (S.tool === "county" && S.mode === "p" && !DIST[b.dataset.u]) { S.zoom = b.dataset.u; S.selCounty = null; render(); $("info").textContent = NAMES[S.zoom] + " · tap a county"; return; }
+  openPicker(b.dataset.u, e); });
+$("grid").addEventListener("click", e => { const b = e.target.closest("button[data-u]"); if (b) openPicker(b.dataset.u, e); });
+$("back").addEventListener("click", () => { closePicker(); S.zoom = null; S.selCounty = null; render(); $("info").textContent = helpText(); });
+[0,1,2,3,4].forEach(i => $("sw" + i).addEventListener("input", e => { S.sw[i] = +e.target.value; render(); if (S.selCounty && S.zoom) $("info").textContent = countyInfo(S.selCounty); }));
+$("reset").addEventListener("click", () => { S.ov[S.mode] = {}; if (S.mode === "p") { S.sw = [0,0,0,0,0]; S.cut = 5; S.flip = true; } S.zoom = null; render(); $("info").textContent = "Map reset."; });
+$("pubLink").addEventListener("click", e => { e.preventDefault(); $("publisher").scrollIntoView({behavior: "smooth", block: "start"}); });
+$("copyLink").addEventListener("click", async () => {
+  clearTimeout(hashTimer); const h = encode(); lastHash = h; try { history.replaceState(null, "", "#" + h); } catch (e) {}
+  try { await navigator.clipboard.writeText(location.href); $("shareHint").textContent = "Link copied. It opens this exact map."; }
+  catch (e) { $("shareHint").textContent = "Copy this link: " + location.href; }
+});
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(S.summary); $("shareHint").textContent = "Summary copied."; }
+  catch (e) { $("shareHint").textContent = S.summary; }
+});
+function helpText(){
+  if (S.mode === "h") return S.zoom ? "Tap a district to see its history and pick a color." : "Tap a state to zoom in to its districts.";
+  if (S.tool === "county") return "Tap a state to open its counties.";
+  return "Tap a state to pick its color.";
+}
+
+// ---------- boot ----------
+async function start(saved){
+  buildBrush(); buildGrid();
+  const h = location.hash.slice(1) || (saved && saved.h) || "";
+  if (h) decode(h);
+  render();
+  try {
+    [GEO, RES] = await Promise.all([fetch("us.json").then(r => r.json()), fetch("results.json").then(r => r.json())]);
+    buildMap(); render(); $("info").textContent = helpText();
+    Promise.all([fetch("districts.json").then(r => r.json()), fetch("house.json").then(r => r.json())])
+      .then(([g, h]) => { DGEO = g; HD = h; buildDistricts(); render(); })
+      .catch(() => { if (S.mode === "h") $("info").textContent = "The district map did not load. Reload the page to try again."; });
+  } catch (e) { $("info").textContent = "The map data did not load. Reload the page to try again."; }
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({h: encode()}));
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+</script>
+</body>
+</html>
