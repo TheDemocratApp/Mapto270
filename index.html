@@ -206,6 +206,7 @@ select.ctl{font-weight:600;max-width:100%}
 #picker .pr button.c0{border-color:var(--line)}
 :root[data-theme="dark"] #picker .pr button.c0{color:#eef0f5}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #picker .pr button.c0{color:#eef0f5}}
+#picker .tl{font-size:12.5px;font-weight:600;color:var(--mute);margin-top:-4px} #picker .tl b{font-weight:800} #picker .tl b.d{color:var(--d2)} #picker .tl b.r{color:var(--r2)}
 #picker .ph .pm{margin-left:6px;font-weight:800} #picker .ph .pm.d{color:var(--d2)} #picker .ph .pm.r{color:var(--r2)}
 #picker .hist{font-size:12.5px;line-height:1.4;border-bottom:1px solid var(--line);padding-bottom:6px}
 #picker .hist b.d{color:var(--d2)} #picker .hist b.r{color:var(--r2)} #picker .hist small{color:var(--mute);display:block}
@@ -857,7 +858,10 @@ function openPicker(id, e){
       `<small>From the Open States roster, Dec 29, 2026. Election results by district are not loaded yet.</small></div>`;
   let side = "";
   if (S.mode !== "h") { const pm = unitMargin(id); if (pm !== null) side = ` <b class="pm ${pm > 0.05 ? "d" : pm < -0.05 ? "r" : ""}">${fmtM(pm)}</b>`; }
-  el.innerHTML = `<div class="ph"><span>${nm}${side}</span><button data-x="1" aria-label="Close">×</button></div>` + hist +
+  let tl = "";
+  if (RES && !lit && ((S.mode === "p" && isTilt() && !DIST[id]) || ((S.mode === "s" || S.mode === "g") && envOf(S.mode)))) { const t = blendTilt(id);
+    if (t !== null && !isNaN(t)) tl = `<div class="tl">State tilt <b class="${t > 0.05 ? "d" : t < -0.05 ? "r" : ""}">${fmtM(t)}</b></div>`; }
+  el.innerHTML = `<div class="ph"><span>${nm}${side}</span><button data-x="1" aria-label="Close">×</button></div>` + tl + hist +
     `<div class="pr">${btn(1,"Safe")}${btn(2,"Likely")}${btn(3,"Lean")}${btn(8,"Tilt")}</div>` +
     `<div class="pr three">${btn(4,"Toss-up")}${btn(0,"No pick")}<button data-v="-1" class="dflt">Default</button></div>` +
     `<div class="pr">${btn(9,"Tilt")}${btn(5,"Lean")}${btn(6,"Likely")}${btn(7,"Safe")}</div>`;
