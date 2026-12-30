@@ -143,7 +143,7 @@ select.ctl{font-weight:600;max-width:100%}
 #chamberDesc b.kU{color:#a78bfa} #chamberDesc b.kL{color:#ff9d3c}
 #picker .ptabs{display:flex;gap:6px} #picker .ptabs button{flex:1;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 4px;font-weight:800;font-size:12.5px;cursor:pointer}
 #picker .ptabs button.kU[aria-pressed="true"]{border-color:#a78bfa} #picker .ptabs button.kL[aria-pressed="true"]{border-color:#ff9d3c} #picker .ptabs button[aria-pressed="false"]{opacity:.7}
-.savedrow{display:flex;gap:6px;flex-wrap:wrap} .savedrow select{min-width:150px;max-width:240px} .savedrow button{font-weight:700;cursor:pointer;color:var(--ink)} #saveMap{border-color:var(--accent)}
+.savedrow{display:flex;gap:6px;flex-wrap:wrap} .savedrow select{min-width:150px;max-width:240px} .savedrow button{font-weight:700;cursor:pointer;color:var(--ink)} #saveMap{border-color:var(--accent)}.topacts{display:flex;gap:6px;flex-wrap:wrap;margin-left:10px}@media (max-width:620px){.topacts{margin-left:0}}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:none;padding:8px 12px;font-weight:600;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
@@ -196,7 +196,7 @@ select.ctl{font-weight:600;max-width:100%}
     </div>
     <small id="chamberDesc"></small></div>
   <div class="fld" id="savedFld"><label for="savedSel">My saved maps</label>
-    <div class="savedrow"><select class="ctl" id="savedSel" aria-describedby="savedDesc"></select><button class="ctl" id="saveMap">Save this map</button><button class="ctl" id="delMap" hidden>Delete</button></div>
+    <div class="savedrow"><select class="ctl" id="savedSel" aria-describedby="savedDesc"></select><button class="ctl" id="saveMap">Save this map</button><button class="ctl" id="delMap" hidden>Delete</button><span class="topacts"><button class="ctl" data-do="copyLink">Copy link</button><button class="ctl" data-do="saveImg">Save as image</button><button class="ctl" data-do="reset">Reset this map</button></span></div>
     <small id="savedDesc">Kept in this browser only. Nothing is sent anywhere.</small></div>
 </section>
 <div class="cut" id="cutRow" hidden>
@@ -1307,6 +1307,12 @@ paintRanges();
   const paint = () => { const d = isDark(); btn.querySelector("svg").innerHTML = d ? SUN : MOON; btn.querySelector("span").textContent = d ? "Light mode" : "Dark mode"; btn.setAttribute("aria-label", "Switch to " + (d ? "light" : "dark") + " mode"); };
   btn.addEventListener("click", () => { const t = isDark() ? "light" : "dark"; root.dataset.theme = t; try { localStorage.setItem("mapto270.theme", t); } catch (e) {} paint(); render(); });
   matchMedia("(prefers-color-scheme:dark)").addEventListener("change", paint); paint(); }
+
+// The same three actions as the row under the map, repeated beside the saved maps; their messages show up here too
+{ const desc = $("savedDesc"), base = desc.textContent; let tm;
+  const say = t => { desc.textContent = t; clearTimeout(tm); tm = setTimeout(() => { desc.textContent = base; }, 5000); };
+  document.querySelector(".topacts").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; $(b.dataset.do).click(); if (b.dataset.do === "reset") say("Map reset."); });
+  new MutationObserver(() => { const t = $("shareHint").textContent; if (t && !/^Your scenario/.test(t)) say(t.length > 90 ? t.slice(0, 90) + "…" : t); }).observe($("shareHint"), {childList: true, characterData: true, subtree: true}); }
 </script>
 </body>
 </html>
