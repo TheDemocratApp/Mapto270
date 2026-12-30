@@ -310,6 +310,7 @@ select.ctl{font-weight:600;max-width:100%}
 .swingnote{font-size:13px;padding:8px 6px 2px;color:var(--mute)} .swingnote b{color:var(--ink)} .swingnote a,.notes a,.credits a{color:var(--accent);font-weight:700}
 .credits{color:var(--mute);font-size:12px;max-width:70ch;border-top:1px solid var(--line);padding-top:10px}
 /* The rating panel sits off the map: under it on most screens, in the left margin on wide ones. */
+.maprow > #picker{max-width:none;margin:8px 4px 6px}
 #picker{max-width:380px;margin:8px 4px 2px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
 #picker[hidden]{display:none}
 @media (min-width:1500px){#picker{position:absolute;right:calc(100% + 12px);top:0;width:250px;margin:0;background:var(--panel)}
@@ -1439,6 +1440,11 @@ $("leanReset").addEventListener("click", () => { if (S.mode === "p") S.sw[0] = 0
 // The same Custom Lean control, repeated in one slim row above the map
 $("topLeanRange").addEventListener("input", e => applyLean(+e.target.value));
 $("topLeanReset").addEventListener("click", () => $("leanReset").click());
+
+// Where the small-state boxes sit under the map, the rating picker opens between the map and those boxes, not below them
+{ const mq = matchMedia("(max-width:899px)"), pk = $("picker"), chips = $("chips"), home = pk.parentNode, after = pk.nextSibling;
+  const place = () => { if (mq.matches) { if (pk.nextSibling !== chips) chips.parentNode.insertBefore(pk, chips); } else if (pk.parentNode !== home) home.insertBefore(pk, after); };
+  mq.addEventListener("change", place); place(); }
 </script>
 </body>
 </html>
