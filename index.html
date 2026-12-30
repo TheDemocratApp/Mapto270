@@ -90,17 +90,18 @@ h1 b{color:var(--accent);font-weight:800}
 
 <style>
 .tally{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.tally .nums{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.tally .nums{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:8px} .tally .nums .side.r{justify-self:end;text-align:right}
 .tally .side{display:flex;flex-direction:column}
 .tally .side.r{text-align:right}
 .tally .n{font-size:34px;font-weight:800;font-stretch:80%;line-height:1}
 .tally .d .n{color:var(--d1)} .tally .r .n{color:var(--r1)}
 .tally .lab{font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.tally .mid{text-align:center;font-size:12px;color:var(--mute);padding-bottom:3px}
+.tally .mid{text-align:center;font-size:12px;line-height:1.35;color:var(--mute);padding-bottom:5px;text-wrap:balance;max-width:46vw}
+.tally .mid .open{display:block} .tally .mid .tip{display:block;color:var(--ink);font-weight:700;font-size:13px} .tally .mid .tip b.d{color:var(--d2)} .tally .mid .tip b.r{color:var(--r2)} .tally .mid .need{display:block;font-weight:700}
 .bar{position:relative;display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--none);margin-top:8px}
 .bar i{display:block;height:100%}
 .barwrap{position:relative}
-.barwrap::after{content:"";position:absolute;left:50%;top:4px;bottom:-4px;width:2px;background:var(--ink)}
+.barwrap::after{content:"";position:absolute;left:50%;top:1px;bottom:-5px;width:2px;margin-left:-1px;background:var(--ink)}
 .title{font-weight:700;font-size:14px;margin-bottom:6px}
 </style>
 <section class="tally" aria-live="polite">
@@ -670,8 +671,17 @@ function tally(){
   const hold = m === "s" ? [40,25] : m === "g" && !S.gfull ? [27,12] : [0,0];
   const D = seg[1] + seg[2] + seg[3] + seg[8] + hold[0], R = seg[5] + seg[6] + seg[7] + seg[9] + hold[1], open = seg[0] + seg[4], tot = D + R + open;
   $("nD").textContent = D; $("nR").textContent = R;
-  const need = lg ? (tot ? (Math.floor(tot / 2) + 1) + " seats for a majority" : "") : {p:"270 to win", s:"51 for a majority", g:"26 for a majority", h:"218 for a majority", l:""}[m];
-  $("mid").innerHTML = (open ? open + (lg ? " other, vacant or open" : m === "l" ? " other or open" : " toss-up or open") + "<br>" : "") + need;
+  const need = lg ? (tot ? (Math.floor(tot / 2) + 1) + " seats for a majority" : "") : {p:"270 for a majority", s:"51 for a majority", g:"26 for a majority", h:"218 for a majority", l:""}[m];
+  // Tipping point: line every seat up from most Democratic to most Republican; it is the one that reaches the majority mark.
+  let tip = ""; S.tipText = "";
+  if (!lg && (m === "p" || m === "s" || m === "h") && (m !== "h" || HD) && RES) { const RANK = {1:0, 2:1, 3:2, 8:3, 4:4, 0:4, 9:5, 5:6, 6:7, 7:8}, mg = id => m === "h" ? (HD[id] ? HD[id][5] : null) : unitMargin(id);
+    const order = ids.map(id => [id, RANK[val(id)], mg(id)]).sort((a, b) => a[1] - b[1] || (b[2] ?? 0) - (a[2] ?? 0)), goal = Math.floor(tot / 2) + 1; let cum = hold[0], hit = null;
+    for (const o of order) { cum += weight(o[0]); if (cum >= goal) { hit = o; break; } }
+    if (hit && hit[2] !== null && hit[2] !== undefined) { const nm = m === "h" ? dname(hit[0]) : DIST[hit[0]] ? hit[0].slice(0,2) + "-" + hit[0][2] : NAMES[hit[0]] || hit[0], pm = hit[2];
+      S.tipText = "Tipping point: " + nm + (pm !== null && pm !== undefined ? " " + fmtM(pm) : "");
+      tip = `<span class="tip" title="Line every seat up from most Democratic to most Republican. This is the one that reaches the majority mark.">Tipping point: ${nm}${pm !== null && pm !== undefined ? ` <b class="${pm > 0.05 ? "d" : pm < -0.05 ? "r" : ""}">${fmtM(pm)}</b>` : ""}</span>`; } }
+  S.needText = need;
+  $("mid").innerHTML = (open ? open + (lg ? " other, vacant or open" : m === "l" ? " other or open" : " toss-up or open") + (tip ? "" : "<br>") : "") + tip + `<span class="need">${need}</span>`;
   const parts = [["c1", hold[0], .55],["c1", seg[1]],["c2", seg[2]],["c3", seg[3]],["c8", seg[8]],["c4", seg[4]],["c0", seg[0]],["c9", seg[9]],["c5", seg[5]],["c6", seg[6]],["c7", seg[7]],["c7", hold[1], .55]];
   $("bar").innerHTML = parts.filter(p => p[1]).map(p => `<i class="${p[0]}" style="width:${p[1] * 100 / tot}%${p[2] ? ";opacity:" + p[2] : ""}"></i>`).join("");
   const changed = Object.keys(S.ov[m]).length || (m === "p" && S.sw.some(Boolean));
@@ -1065,7 +1075,8 @@ async function mapImage(){
   const nD = $("nD").textContent, nR = $("nR").textContent, dn = parseFloat(nD) || 0, rn = parseFloat(nR) || 0;
   x.font = F(800, 64); x.fillStyle = v("--d1"); x.fillText(nD, 40, 122); x.fillStyle = v("--r1"); x.textAlign = "right"; x.fillText(nR, W - 40, 122);
   x.font = F(600, 20); x.fillStyle = v("--mute"); x.textAlign = "left"; x.fillText("DEMOCRATS", 40 + x.measureText("").width + (nD.length * 40 + 18), 120); x.textAlign = "right"; x.fillText("REPUBLICANS", W - 40 - (nR.length * 40 + 18), 120);
-  x.textAlign = "center"; x.fillText($("mid").textContent.trim(), W / 2, 120);
+  x.textAlign = "center"; x.fillText(S.needText || "", W / 2, 124);
+  if (S.tipText) { x.fillStyle = v("--ink"); x.font = F(700, 22); x.fillText(S.tipText, W / 2, 96); }
   // the tally bar, copied segment by segment from the page
   const bx = 40, bw = W - 80, by = 138, bh = 16; let off = 0; const segs = [...$("bar").children].filter(e => e.offsetWidth > 0), tot = segs.reduce((a, e) => a + e.offsetWidth, 0) || 1;
   x.fillStyle = v("--none"); x.fillRect(bx, by, bw, bh);
