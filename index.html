@@ -1214,7 +1214,7 @@ $("copyLink").addEventListener("click", async () => {
 });
 // Save as image: the map as it looks now, with the title, the tally and the site name, as a PNG to post or text.
 async function mapImage(){
-  const svg = $("map"), W = 1200, MH = Math.round(W * 610 / 975), TOP = 170, BOT = 56, H = TOP + MH + BOT, cs = getComputedStyle(document.documentElement);
+  const svg = $("map"), W = 1200, MH = Math.round(W * 610 / 975), TOP = 170, BOT = 100, H = TOP + MH + BOT, cs = getComputedStyle(document.documentElement);
   const v = n => cs.getPropertyValue(n).trim(), clone = svg.cloneNode(true), src = svg.querySelectorAll("*"), dst = clone.querySelectorAll("*");
   src.forEach((el, i) => { const d = dst[i], st = getComputedStyle(el);
     if (st.display === "none") { d.setAttribute("display", "none"); return; }
@@ -1242,14 +1242,13 @@ async function mapImage(){
   x.fillStyle = v("--ink"); x.fillRect(W / 2 - 1.5, by - 5, 3, bh + 10);
   x.drawImage(img, 0, TOP, W, MH);
   x.textAlign = "left"; x.font = F(800, 26); const y = H - 20;
-  // the logo: split map, wordmark and slider, side by side
-  { const us = new Path2D(document.getElementById("lgUS").getAttribute("d")), ih = 44, k = ih / 66, ix = 40, iy = H - 6 - ih;
+  // the logo, stacked as in the header: split map above, wordmark and slider below
+  { const us = new Path2D(document.getElementById("lgUS").getAttribute("d")), ih = 48, k = ih / 66, ix = 40, wy = H - 22, iy = wy - 26 - ih;
     for (const [x0, w0, col] of [[-4, 60, v("--lg-b")], [56, 56, v("--lg-r")]]) { x.save(); x.translate(ix, iy); x.scale(k, k); x.translate(-2, -9); x.beginPath(); x.rect(x0, 0, w0, 84); x.clip(); x.fillStyle = col; x.fill(us); x.restore(); }
-    let lx = ix + 104 * k + 12; const wx = lx, wy = H - 24; x.font = F(800, 28);
+    let lx = ix; x.font = F(800, 28);
     for (const [t, col] of [["Map", v("--lg-b")], ["to", v("--lg-ink")], ["270", v("--lg-r")]]) { x.fillStyle = col; x.fillText(t, lx, wy); lx += x.measureText(t).width; }
-    const ww = lx - wx, sy = wy + 8, mid = wx + ww * 0.52;
-    x.fillStyle = v("--lg-ink"); x.fillRect(wx, sy, ww, 3);
-    x.fillStyle = v("--lg-ink"); x.fillRect(mid - 1.5, sy - 3, 3, 9); }
+    const ww = lx - ix, sy = wy + 8, mid = ix + ww * 0.52;
+    x.fillStyle = v("--lg-ink"); x.fillRect(ix, sy, ww, 3); x.fillRect(mid - 1.5, sy - 3, 3, 9); }
   x.textAlign = "right"; x.font = F(500, 18); x.fillStyle = v("--mute"); x.fillText("Build your own at mapto270.com", W - 40, y);
   return await new Promise(res => c.toBlob(res, "image/png"));
 }
