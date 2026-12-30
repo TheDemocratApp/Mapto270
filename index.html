@@ -183,7 +183,16 @@ select.ctl{font-weight:600;max-width:100%}
 #chamberDesc b.kU{color:#a78bfa} #chamberDesc b.kL{color:#ff9d3c}
 #picker .ptabs{display:flex;gap:6px} #picker .ptabs button{flex:1;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 4px;font-weight:800;font-size:12.5px;cursor:pointer}
 #picker .ptabs button.kU[aria-pressed="true"]{border-color:#a78bfa} #picker .ptabs button.kL[aria-pressed="true"]{border-color:#ff9d3c} #picker .ptabs button[aria-pressed="false"]{opacity:.7}
-.savedrow{display:flex;gap:6px;flex-wrap:wrap} .savedrow select{min-width:150px;max-width:240px} .savedrow button{font-weight:700;cursor:pointer;color:var(--ink)} #saveMap{border-color:var(--accent)}.savedrow button.pri{background:var(--accent);border-color:var(--accent);color:#fff}.topacts{display:flex;gap:6px;flex-wrap:wrap;margin-left:10px}@media (max-width:620px){.topacts{margin-left:0}}
+.savedrow{display:flex;gap:6px;flex-wrap:wrap} .savedrow select{flex:0 0 220px;width:220px;min-width:0;max-width:none;text-overflow:ellipsis}
+@media (max-width:620px){
+  .savedrow{display:grid;grid-template-columns:1.48fr 1fr 1fr;gap:8px 5px}
+  .savedrow .topacts{display:contents}
+  .savedrow select{width:0;min-width:100%;flex:none}
+  .savedrow button{width:100%;min-width:0;white-space:nowrap;padding-left:2px;padding-right:2px;font-size:min(13px,3.3vw);letter-spacing:-.01em}
+  .savedrow select{font-size:13.5px}
+  .savedrow #copyLink{grid-row:2;grid-column:1} .savedrow #saveImg{grid-row:2;grid-column:2} .savedrow #reset{grid-row:2;grid-column:3}
+  .savedrow #savedSel{grid-row:1;grid-column:1} .savedrow #saveMap{grid-row:1;grid-column:2} .savedrow #delMap{grid-row:1;grid-column:3}
+} .savedrow button{font-weight:700;cursor:pointer;color:var(--ink)} #saveMap{border-color:var(--accent)}.savedrow button.pri{background:var(--accent);border-color:var(--accent);color:#fff}.topacts{display:flex;gap:6px;flex-wrap:wrap;margin-left:10px}@media (max-width:620px){.topacts{margin-left:0}}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:none;padding:8px 12px;font-weight:600;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
