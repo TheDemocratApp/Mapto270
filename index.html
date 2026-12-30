@@ -763,8 +763,7 @@ function render(){
     const tilt = m !== "p" || isTilt(), base = m === "p" ? baseNat() : 0, baseYr = RES.years[pbase()[2]];
     const cur = m === "p" ? base + S.sw[0] : (envOf(m) ? envOf(m)[1] : null);
     let idx = cur === null ? -1 : ENV.findIndex(e => Math.abs(cur - e[1]) < 0.06);
-    if (idx >= 0) S.envIdx = idx;
-    if (document.activeElement !== $("envScale")) $("envScale").value = idx >= 0 ? idx : (S.envIdx ?? 12);
+    if (document.activeElement !== $("envScale")) $("envScale").value = S.envIdx ?? 12;   // stays where the user left it; moving Custom Lean never drags it
     const cls = v => v > 0.05 ? "d" : v < -0.05 ? "r" : "";
     $("envTicks").innerHTML = ENV.map((e, i) => `<button data-env="${i}" aria-pressed="${i === idx}" aria-label="${e[0]}, ${fmtM(e[1])}"><i class="${cls(e[1])}"></i>'${e[0].slice(2)}</button>`).join("");
     if (document.activeElement !== $("leanRange")) $("leanRange").value = cur === null ? 0 : cur;
