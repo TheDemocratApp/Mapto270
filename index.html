@@ -65,7 +65,7 @@ h1.logo{display:inline-flex;flex-direction:column;align-items:center;gap:5px;lin
 h1.logo svg{width:88px;height:56px;flex:none}
 h1.logo .wm{display:flex;flex-direction:column;gap:4px} h1.logo .nm{font-size:27px;white-space:nowrap} h1.logo i{font-style:normal}
 h1.logo .m{color:var(--lg-b)} h1.logo .t{color:var(--lg-ink)} h1.logo .n{color:var(--lg-r)}
-h1.logo .sl{display:flex;align-items:center;height:7px} h1.logo .sl i{height:3px;background:var(--lg-ink);flex:52 1 0;border-radius:2px 0 0 2px} h1.logo .sl i:last-child{flex:48 1 0;border-radius:0 2px 2px 0}
+h1.logo .sl{display:flex;align-items:center;height:7px} h1.logo .sl i{height:3px;background:#2f66c8;flex:52 1 0;border-radius:2px 0 0 2px} h1.logo .sl i:last-child{background:#c8303c;flex:48 1 0;border-radius:0 2px 2px 0}
 h1.logo .sl b{width:2px;height:7px;border-radius:1px;background:var(--lg-ink);flex:none}
 h1{font-size:26px;font-weight:800;font-stretch:80%;letter-spacing:-.01em;margin:0;text-wrap:balance}
 h1 b{color:var(--accent);font-weight:800}
@@ -1248,7 +1248,8 @@ async function mapImage(){
     let lx = ix; x.font = F(800, 28);
     for (const [t, col] of [["Map", v("--lg-b")], ["to", v("--lg-ink")], ["270", v("--lg-r")]]) { x.fillStyle = col; x.fillText(t, lx, wy); lx += x.measureText(t).width; }
     const ww = lx - ix, sy = wy + 8, mid = ix + ww * 0.52;
-    x.fillStyle = v("--lg-ink"); x.fillRect(ix, sy, ww, 3); x.fillRect(mid - 1.5, sy - 3, 3, 9); }
+    x.fillStyle = v("--lg-b"); x.fillRect(ix, sy, mid - ix - 2, 3); x.fillStyle = v("--lg-r"); x.fillRect(mid + 2, sy, ix + ww - mid - 2, 3);
+    x.fillStyle = v("--lg-ink"); x.fillRect(mid - 1.5, sy - 3, 3, 9); }
   x.textAlign = "right"; x.font = F(500, 18); x.fillStyle = v("--mute"); x.fillText("Build your own at mapto270.com", W - 40, y);
   return await new Promise(res => c.toBlob(res, "image/png"));
 }
