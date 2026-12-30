@@ -108,6 +108,12 @@ h1 b{color:var(--accent);font-weight:800}
 .tally .lab .cand{display:block;font-size:15px;font-weight:800;color:var(--ink);text-transform:none;letter-spacing:0;line-height:1.2} .tally .lab .cand .fn{font-weight:600}
 @media (max-width:620px){.tally .lab .cand .fn{display:none}}
 .tally .mid{text-align:center;font-size:12px;line-height:1.35;color:var(--mute);padding-bottom:5px;text-wrap:balance;max-width:46vw}
+/* Phones: the tipping-point text gets its own line above the two counts, so it can never run into the party names */
+@media (max-width:520px){
+  .tally .nums:not(.multi){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"m m" "d r";gap:4px 8px}
+  .tally .nums:not(.multi) .mid{grid-area:m;max-width:none;padding-bottom:0}
+  .tally .nums:not(.multi) .side.d{grid-area:d} .tally .nums:not(.multi) .side.r{grid-area:r}
+}
 .tally .mid .open{display:block} .tally .mid .tip{display:block;color:var(--ink);font-weight:700;font-size:13px} .tally .mid .tip b.d{color:var(--d2)} .tally .mid .tip b.r{color:var(--r2)} .tally .mid .need{display:block;font-weight:700}
 .bar{position:relative;display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--none);margin-top:8px}
 .bar i{display:block;height:100%}
@@ -168,6 +174,19 @@ h1 b{color:var(--accent);font-weight:800}
   .setin[hidden]{display:none}
   .setin > #cutRow{border:0;background:none;padding:0;margin:0;border-radius:0}
   .mapbox{order:5}
+}
+@media (max-width:400px){#topCtl > .fld:has(#base) .ctl, #topCtl > .fld:has(#tiltSrc) .ctl{font-size:14px;padding-left:8px;padding-right:2px} #topCtl > .fld:has(#tool) .seg button{font-size:12.5px;padding-left:3px;padding-right:3px}}
+/* Very narrow screens (small phones, a folded phone's cover screen): nothing shares a row, so no text is cut off */
+@media (max-width:350px){
+  #topCtl > .fld:has(#base), #topCtl > .fld:has(#tiltSrc), #topCtl > .fld:has(#tool){flex:0 0 100%}
+  .setbtn{flex:0 0 100%}
+  .toplean{grid-template-columns:54px minmax(0,1fr) 54px}
+  .savedrow{grid-template-columns:1fr 1fr}
+  .savedrow #savedSel{grid-row:1;grid-column:1 / 3} .savedrow #saveMap{grid-row:2;grid-column:1} .savedrow #delMap{grid-row:2;grid-column:2}
+  .savedrow #copyLink{grid-row:3;grid-column:1 / 3} .savedrow #saveImg{grid-row:4;grid-column:1} .savedrow #reset{grid-row:4;grid-column:2}
+  .savedrow button{font-size:13px}
+}
+@media (max-width:620px){
   #topCtl > .fld{order:6}
   .wrap > .leanlist{order:7;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:0;padding:12px 12px 8px}
   #envs, #sliders, .notes, #publisher, footer.credits{order:8}
