@@ -130,6 +130,7 @@ h1 b{color:var(--accent);font-weight:800}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #topCtl{align-items:flex-start;gap:10px 12px}
 /* Phones: tally, the two menus side by side, a collapsed Settings box, then the map; saved maps, lean chart and sliders follow */
+.sliders h2{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}.sliders h2 .swreset{margin-left:auto;min-height:0;width:auto;padding:3px 10px;font-size:12px;font-weight:700;line-height:1.4;border-radius:8px;cursor:pointer}@media (max-width:620px){.sliders h2 .hint{order:3;flex-basis:100%}}.swreset[hidden]{display:none}
 .setbtn{display:none}
 .setin:empty{display:none}
 @media (max-width:620px){
@@ -417,12 +418,12 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
   <div class="hint" id="envHint"></div>
 </section>
 <section class="sliders" id="sliders">
-  <h2>Swing the vote <span class="hint">shifts every margin, counties included</span></h2>
+  <h2>Swing the vote <span class="hint">shifts every margin, counties included</span><button type="button" class="ctl swreset" id="swReset" hidden>Reset regions</button></h2>
   <div class="sl"><label for="sw0">National <output id="o0"></output></label><input type="range" id="sw0" min="-30" max="30" step="0.1" value="0"></div>
-  <div class="sl"><label for="sw1">Northeast <output id="o1"></output></label><input type="range" id="sw1" min="-30" max="30" step="0.1" value="0"></div>
-  <div class="sl"><label for="sw2">Midwest <output id="o2"></output></label><input type="range" id="sw2" min="-30" max="30" step="0.1" value="0"></div>
-  <div class="sl"><label for="sw3">South <output id="o3"></output></label><input type="range" id="sw3" min="-30" max="30" step="0.1" value="0"></div>
-  <div class="sl"><label for="sw4">West <output id="o4"></output></label><input type="range" id="sw4" min="-30" max="30" step="0.1" value="0"></div>
+  <div class="sl"><label for="sw1">Northeast <output id="o1"></output></label><input type="range" id="sw1" min="-10" max="10" step="0.1" value="0"></div>
+  <div class="sl"><label for="sw2">Midwest <output id="o2"></output></label><input type="range" id="sw2" min="-10" max="10" step="0.1" value="0"></div>
+  <div class="sl"><label for="sw3">South <output id="o3"></output></label><input type="range" id="sw3" min="-10" max="10" step="0.1" value="0"></div>
+  <div class="sl"><label for="sw4">West <output id="o4"></output></label><input type="range" id="sw4" min="-10" max="10" step="0.1" value="0"></div>
 </section>
 
 <section class="notes">
@@ -758,6 +759,7 @@ function render(){
       $("envHint").textContent = (tilt ? "Added to each state's built-in tilt (" + (tiltOf() === "a" ? "2024 presidential vote with the national mood removed" : tiltOf() === "c" ? "2026 U.S. House vote with the national mood removed" : "2024 presidential and 2026 U.S. House votes with each year's national mood removed, averaged") + ")" : "Shift from the " + baseYr + " presidential vote (" + fmtM(base) + ")") + (idx >= 0 ? ", using the " + ENV[idx][0] + " " + ENV[idx][2] + " popular vote." : ".");
     }
   }
+  $("swReset").hidden = !S.sw.slice(1).some(Boolean);
   S.sw.forEach((v, i) => { if (document.activeElement !== $("sw" + i)) $("sw" + i).value = v; const o = $("o" + i); o.textContent = fmtShift(v); o.className = v > 0 ? "d" : v < 0 ? "r" : ""; });
   // map or grid
   $("map").style.display = isMap ? "block" : "none"; $("grid").style.display = isMap ? "none" : "flex";
@@ -1366,6 +1368,9 @@ paintRanges();
   btn.addEventListener("click", () => { btn.setAttribute("aria-expanded", btn.getAttribute("aria-expanded") !== "true"); sync(); });
   mq.addEventListener("change", place); place();
   const r1 = render; render = function(){ const out = r1.apply(this, arguments); sync(); return out; }; sync(); }
+
+// Regional swings back to zero; the national figure is left alone
+$("swReset").addEventListener("click", () => { for (let i = 1; i < 5; i++) S.sw[i] = 0; render(); });
 </script>
 </body>
 </html>
