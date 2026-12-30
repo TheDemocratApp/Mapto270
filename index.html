@@ -415,6 +415,9 @@ select.ctl{font-weight:600;max-width:100%}
 .ownrow{display:flex;gap:10px;align-items:center}
 .leanmarks{position:relative;margin-bottom:-14px;pointer-events:none}
 @media (max-width:420px){.leanmarks{margin-bottom:-7px}}
+.leanmarks.below{margin:-14px 0 2px}
+@media (max-width:420px){.leanmarks.below{margin:-7px 0 2px}}
+.leanmarks.below button.yr{flex-direction:column-reverse}
 .leanmarks button.yr{position:absolute;top:0;bottom:0;width:9px;transform:translateX(-50%);border:0;background:none;padding:0;cursor:pointer;pointer-events:auto;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}
 .leanmarks button.yr span{position:relative;flex:none;writing-mode:vertical-rl;transform:rotate(180deg);font-size:10.5px;font-weight:700;line-height:9px;height:29px;letter-spacing:.02em;white-space:nowrap}
 .leanmarks button.yr i{display:block;flex:none;width:3px;height:9px;border-radius:0}
@@ -1200,27 +1203,29 @@ $("chamber").addEventListener("click", e => { const b = e.target.closest("button
   if (b.dataset.ch === "b") { S.over = true; if (S.zoom === "NE") S.ch = "u"; } else { S.over = false; S.ch = b.dataset.ch; }
   S.pair = null; closePicker(); render(); if (S.zoom) { loadLeg(S.zoom, S.ch); if (S.over) loadLeg(S.zoom, S.ch === "u" ? "l" : "u"); }
   $("info").textContent = S.over ? (S.zoom ? "Both chambers shown. Tap any spot to rate the Senate or the House district there." : "Tap a state to see its Senate and House districts together.") : helpText(); });
-// Year labels above the Custom Lean slider, showing where each presidential year (and 2026) falls on the scale.
+// Year labels on the Custom Lean slider: presidential years above the bar, midterm years below it.
 function leanMarks(){
   const box = $("leanMarks"), rg = $("leanRange"); if (!box || !rg || !rg.offsetWidth) return;
+  let boxB = $("leanMarksB"); if (!boxB) { boxB = document.createElement("div"); boxB.id = "leanMarksB"; boxB.className = "leanmarks below"; boxB.setAttribute("aria-label", "Where past midterm years fall on this scale"); rg.parentNode.after(boxB); boxB.addEventListener("click", e => { const b = e.target.closest("button"); if (b) applyEnv(+b.dataset.env); }); }
   const bw = box.getBoundingClientRect(), rw = rg.getBoundingClientRect(), th = 16, min = +rg.min, max = +rg.max, cur = +rg.value;
-  const items = ENV.map((e, i) => ({i, y: e[0], v: e[1]})).filter(e => e.y % 4 === 0 || e.y === "2026").sort((a, b) => a.v - b.v);
-  // One row, all above the bar, no lines. Each sideways label rests on its own tick. Where two ticks are too close for both labels to sit
-  // centred, the left one slides left until its edge is on its tick and the right one slides right until its edge is on its tick.
-  const W = 8.8;
-  for (const it of items) { it.x = Math.round(rw.left - bw.left + th / 2 + (it.v - min) / (max - min) * (rw.width - th)); it.c = it.x; }
-  // close pairs, tightest first: the left label goes hard left (its edge flush with its tick), the right label hard right
-  const EDGE = W / 2 - 1.5, INK = 1, pairs = items.slice(0, -1).map((a, k) => ({a, b: items[k + 1], d: items[k + 1].x - a.x})).filter(q => q.d < W + 1.5).sort((p, q) => p.d - q.d);
-  for (const q of pairs) if (!q.a.pin && !q.b.pin) { q.a.c = q.a.x - EDGE + INK - 0.2; q.b.c = q.b.x + EDGE - 0.7; q.a.pin = q.b.pin = true; }   // INK: the digits sit about a pixel inside the label box on the tick side
-  for (let n = 0; n < 300; n++) { let moved = false;
-    for (let k = 0; k < items.length - 1; k++) { const a = items[k], b = items[k + 1], d = W - (b.c - a.c); if (d > 0.01) { a.c -= d / 2; b.c += d / 2; moved = true; } }
-    for (const it of items) it.c = Math.min(it.x + W / 2, Math.max(it.x - W / 2, it.c));   // the label never leaves its tick
-    if (!moved) break; }
-  const LBL = 29, TK = 9, H = TK + 2 + LBL, on = it => Math.abs(cur - it.v) < 0.06;
-  const attrs = (it, cls) => `type="button" data-env="${it.i}" class="${cls} ${it.v > 0 ? "d" : "r"}${on(it) ? " on" : ""}" title="${it.y}: ${fmtM(it.v)}" aria-label="${it.y} lean, ${fmtM(it.v)}"`;
-  box.style.height = H + "px";
-  box.innerHTML = items.map(it => `<button ${attrs(it, "yr")} style="left:${it.x}px"><span style="left:${(it.c - it.x).toFixed(1)}px">${it.y}</span><i></i></button>`).join("");
-  const old = $("leanMarksB"); if (old) old.remove();
+  const all = ENV.map((e, i) => ({i, y: e[0], v: e[1]})).sort((a, b) => a.v - b.v);
+  // Presidential years sit in one row above the bar and midterm years in one row below it. No lines. Each sideways label rests on its own
+  // tick. Where two ticks in a row are too close for both labels to sit centred, the left label goes hard left (its edge flush with its
+  // tick) and the right label hard right; anything still touching shares the squeeze without ever leaving its tick.
+  const W = 8.8, EDGE = W / 2 - 1.5, INK = 1, LBL = 29, TK = 9, H = TK + 2 + LBL, on = it => Math.abs(cur - it.v) < 0.06;
+  const row = items => {
+    for (const it of items) { it.x = Math.round(rw.left - bw.left + th / 2 + (it.v - min) / (max - min) * (rw.width - th)); it.c = it.x; }
+    // runs of ticks too close for centred labels: the first label of a run goes hard left, the last hard right, any in between stay centred
+    for (let k = 0; k < items.length; ) { let e = k; while (e + 1 < items.length && items[e + 1].x - items[e].x < W + 1.5) e++;
+      if (e > k) { items[k].c = items[k].x - EDGE + INK - 0.2; items[e].c = items[e].x + EDGE - 0.7; }   // INK: the digits sit about a pixel inside the label box
+      k = e + 1; }
+    for (let n = 0; n < 300; n++) { let moved = false;
+      for (let k = 0; k < items.length - 1; k++) { const a = items[k], b = items[k + 1], d = W - (b.c - a.c); if (d > 0.01) { a.c -= d / 2; b.c += d / 2; moved = true; } }
+      for (const it of items) it.c = Math.min(it.x + W / 2, Math.max(it.x - W / 2, it.c));   // the label never leaves its tick
+      if (!moved) break; }
+    return items.map(it => `<button type="button" data-env="${it.i}" class="yr ${it.v > 0 ? "d" : "r"}${on(it) ? " on" : ""}" title="${it.y}: ${fmtM(it.v)}" aria-label="${it.y} lean, ${fmtM(it.v)}" style="left:${it.x}px"><span style="left:${(it.c - it.x).toFixed(1)}px">${it.y}</span><i></i></button>`).join(""); };
+  box.style.height = boxB.style.height = H + "px";
+  box.innerHTML = row(all.filter(e => e.y % 4 === 0)); boxB.innerHTML = row(all.filter(e => e.y % 4 !== 0));
 }
 addEventListener("resize", leanMarks);
 function applyEnv(i){ if (!RES || !ENV[i]) return; const env = ENV[i]; S.envIdx = i;
