@@ -61,3 +61,4 @@ To preview locally: `npx serve .` (opening index.html by double-click will not l
 - Street map on the Georgia page: OpenFreeMap / OpenStreetMap contributors.
 
 - Presidential results by state, 1976 to 2004: MIT Election Data and Science Lab, "U.S. President 1976-2020" (state totals for the Democratic and Republican candidates).
+- Presidential results by state, 1788 to 1972: Wikipedia state-by-state tables via github.com/MapifyStats/US-Presidential-Election-Data (repository licensed AGPL-3.0); 1916 from github.com/christokita/us-party-system-clustering; 1808 and 1812 electoral votes entered by hand and checked against the official totals. Built into hist.json.
