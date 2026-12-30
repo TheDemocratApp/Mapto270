@@ -127,7 +127,12 @@ h1 b{color:var(--accent);font-weight:800}
 .ctl{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:38px}
 select.ctl{font-weight:600;max-width:100%}
 .ovchk{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;cursor:pointer} .ovchk input{width:17px;height:17px;margin:0;accent-color:var(--accent)}
-#map #gC path.ov{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 3;pointer-events:none}
+#map #gC path.ov{fill-opacity:.42;pointer-events:none}
+#map #gC path.kU{stroke:#a78bfa;stroke-width:1.9} #map #gC path.kL{stroke:#ff9d3c;stroke-width:1.3;stroke-dasharray:5 3}
+#map #gC path.ov.picked,#map #gC path.picked{stroke:var(--ink);stroke-width:3;stroke-dasharray:none}
+#chamberDesc b.kU{color:#a78bfa} #chamberDesc b.kL{color:#ff9d3c}
+#picker .ptabs{display:flex;gap:6px} #picker .ptabs button{flex:1;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 4px;font-weight:800;font-size:12.5px;cursor:pointer}
+#picker .ptabs button.kU[aria-pressed="true"]{border-color:#a78bfa} #picker .ptabs button.kL[aria-pressed="true"]{border-color:#ff9d3c} #picker .ptabs button[aria-pressed="false"]{opacity:.7}
 .savedrow{display:flex;gap:6px;flex-wrap:wrap} .savedrow select{min-width:150px;max-width:240px} .savedrow button{font-weight:700;cursor:pointer;color:var(--ink)} #saveMap{border-color:var(--accent)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:none;padding:8px 12px;font-weight:600;cursor:pointer}
@@ -170,8 +175,8 @@ select.ctl{font-weight:600;max-width:100%}
     <div class="seg" id="chamber" role="group" aria-labelledby="chamberLbl" hidden>
       <button data-ch="u" aria-pressed="true">State senates</button>
       <button data-ch="l" aria-pressed="false">State houses</button>
+      <button data-ch="b" aria-pressed="false">Both, overlaid</button>
     </div>
-    <label class="ovchk"><input type="checkbox" id="ovBoth"> Overlay the other chamber's lines</label>
     <small id="chamberDesc"></small></div>
   <div class="fld" id="savedFld"><label for="savedSel">My saved maps</label>
     <div class="savedrow"><select class="ctl" id="savedSel" aria-describedby="savedDesc"></select><button class="ctl" id="saveMap">Save this map</button><button class="ctl" id="delMap" hidden>Delete</button></div>
@@ -594,7 +599,7 @@ function render(){
     : S.base[m] === "b" ? "Nothing filled in." : envOf(m) ? "Each seat rated by how its state leans, ignoring who is running." : m === "h" ? "Each district shaded by its 2026 margin." : m === "l" ? "The party that controls each chamber now. Tap a state to see its districts." : "Each seat stays with the party that holds it now.";
   $("tiltDesc").textContent = S.tilt === "a" ? "How each state voted for president in 2024 compared with the nation (R+1.5)." : S.tilt === "c" ? "How each state voted for Senate and governor in 2026 compared with the nation (" + fmtM(NAT26) + "). States with neither race in 2026 use 2024." : "Average of 2024 (president) and 2026 (Senate and governor), each compared with the nation that year.";
   $("toolDesc").textContent = S.tool === "county" ? "Tap a state to open its county results." : "Tap a state to choose its rating.";
-  $("chamberDesc").textContent = S.ch === "u" ? "The upper chamber of each state legislature." : "The lower chamber of each state legislature. Nebraska has only one chamber.";
+  $("chamberDesc").innerHTML = S.over ? `Open a state to see both sets of districts at once: <b class="kU">Senate in solid purple</b>, <b class="kL">House in dashed orange</b>. Tap any spot to rate either district there.` : S.ch === "u" ? "The upper chamber of each state legislature." : "The lower chamber of each state legislature. Nebraska has only one chamber.";
   $("gviewDesc").textContent = S.gfull ? "Every governorship, including those not on the 2028 ballot." : "Only the 11 governorships on the 2028 ballot.";
   const sw28 = m === "p" && S.base.p === "w28";
   $("cutRow").hidden = !sw28;
@@ -612,7 +617,7 @@ function render(){
     if (z) { $("streetA").href = "streets/?st=" + z; $("streetA").textContent = NAMES[z] + " street-level map: Senate and House districts over real streets →"; } }
   $("gview").hidden = m !== "g";
   document.querySelectorAll("#gview button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.g === "1") === S.gfull));
-  document.querySelectorAll("#chamber button").forEach(b => b.setAttribute("aria-pressed", b.dataset.ch === S.ch));
+  document.querySelectorAll("#chamber button").forEach(b => b.setAttribute("aria-pressed", b.dataset.ch === (S.over ? "b" : S.ch)));
   $("sliders").hidden = !hasRes;
   const envOn = hasRes || m === "s" || m === "g";
   $("envs").hidden = !envOn;
@@ -836,7 +841,8 @@ function drawFrame(){
       gC.selectAll("path").each(function(d){ const bb = this.getBBox(), v = val(d.id);
         gN.append("text").attr("x", bb.x + bb.width / 2).attr("y", bb.y + bb.height / 2).attr("transform", `rotate(${(-fr.rot).toFixed(3)} ${bb.x + bb.width / 2} ${bb.y + bb.height / 2})`).attr("class", [0,3,4,5,8,9].includes(v) ? "dk" : "").style("font-size", `calc(${w / 55}px / var(--zk,1))`).text(d.name.length <= 4 ? d.name : ""); }); }
     if (S.over) { const och = S.ch === "u" ? "l" : "u", og = LG[S.zoom + och];   // the other chamber, as dashed outlines on top
-      if (!og) loadLeg(S.zoom, och); else og.list.forEach(d => gC.append("path").attr("d", d.d).attr("class", "ov")); }
+      gC.selectAll("path[data-x]").classed(S.ch === "u" ? "kU" : "kL", true);
+      if (!og) loadLeg(S.zoom, och); else og.list.forEach(d => gC.append("path").attr("d", d.d).attr("data-o", d.id).attr("class", "ov r" + val(d.id) + (och === "u" ? " kU" : " kL"))); }
     return;
   }
   if (S.mode === "h") {
@@ -943,12 +949,14 @@ function closePicker(){ pickId = null; $("picker").hidden = true; markPicked(); 
 function markPicked(){   // outline whatever the rating panel is pointing at
   document.querySelectorAll(".picked").forEach(e => e.classList.remove("picked"));
   if (!pickId) return;
-  if (isLid(pickId)) { document.querySelectorAll("#gC [data-x]").forEach(e => { if (e.dataset.x === pickId) { e.classList.add("picked"); e.parentNode.appendChild(e); } }); return; }
+  if (isLid(pickId)) { document.querySelectorAll("#gC [data-x]").forEach(e => { if (e.dataset.x === pickId) { e.classList.add("picked"); if (!S.over) e.parentNode.appendChild(e); } });
+    document.querySelectorAll("#gC [data-o]").forEach(e => { if (e.dataset.o === pickId) e.classList.add("picked"); }); return; }
   const st = S.mode === "l" ? pickId.slice(1) : pickId, sel = S.mode === "h" ? `#gD [data-d="${pickId}"]` : `#gS [data-st="${st}"], #gP [data-pu="${pickId}"], #chips [data-u="${pickId}"]`;
   document.querySelectorAll(sel).forEach(e => { e.classList.add("picked"); if (e.parentNode.id === "gD" || e.parentNode.id === "gS" || e.parentNode.id === "gP") e.parentNode.appendChild(e); });
 }
 const tip = t => `<button type="button" class="i" aria-label="${t}" data-tip="${t}">i</button>`;
 function openPicker(id, e){
+  if (e) S.pickEvt = e; else e = S.pickEvt;
   pickId = id; const mine = S.ov[S.mode][id] || 0, cur = val(id), el = $("picker"), box = el.parentElement.getBoundingClientRect();
   const btn = (v, lbl) => `<button data-v="${v}" class="c${v}${[0,3,4,5,8,9].includes(v) ? " lt" : ""}" aria-pressed="${v === cur}">${lbl}</button>`;
   const lit = isLid(id) ? legItem(id) : null;
@@ -976,7 +984,9 @@ function openPicker(id, e){
   { const ev = S.mode === "p" && !lit ? weight(id) : 0, evt = ev ? `<span class="evn">${ev} electoral vote${ev === 1 ? "" : "s"}</span>` : "";
     tl = tl ? tl.replace("__EV__", evt ? evt + " · " : "") : evt ? `<div class="tl">${evt}</div>` : ""; }
   side = side.replace("__I1__", tip("The winning margin this map shows here. D+ means Democrats ahead by that many points, R+ means Republicans."));
-  el.innerHTML = `<div class="ph"><span>${nm}${side}</span><button data-x="1" aria-label="Close">×</button></div>` + tl + hist +
+  // with both chambers overlaid, a tap lands in one Senate and one House district: offer both
+  const ptabs = S.over && S.pair && lit && S.pair.includes(id) ? `<div class="ptabs">` + S.pair.map((pid, k) => { const it = legItem(pid); return it ? `<button data-go="${pid}" class="${k ? "kL" : "kU"}" aria-pressed="${pid === id}">${k ? "House" : "Senate"} ${it.name}</button>` : ""; }).join("") + `</div>` : "";
+  el.innerHTML = `<div class="ph"><span>${nm}${side}</span><button data-x="1" aria-label="Close">×</button></div>` + ptabs + tl + hist +
     `<div class="pr">${btn(1,"Safe")}${btn(2,"Likely")}${btn(3,"Lean")}${btn(8,"Tilt")}</div>` +
     `<div class="pr three">${btn(4,"Toss-up")}${btn(0,"No pick")}<button data-v="-1" class="dflt">Default</button></div>` +
     `<div class="pr">${btn(9,"Tilt")}${btn(5,"Lean")}${btn(6,"Likely")}${btn(7,"Safe")}</div>`;
@@ -988,7 +998,7 @@ function openPicker(id, e){
   if (el.getBoundingClientRect().bottom > innerHeight) el.scrollIntoView({block: "nearest", behavior: "smooth"});
   $("info").textContent = describe(id);
 }
-$("picker").addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button"); if (!b || !pickId) return; if (b.classList.contains("i")) return; if (b.dataset.x) return closePicker(); setRating(pickId, +b.dataset.v); });
+$("picker").addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button"); if (!b || !pickId) return; if (b.classList.contains("i")) return; if (b.dataset.go) return openPicker(b.dataset.go); if (b.dataset.x) return closePicker(); setRating(pickId, +b.dataset.v); });
 document.addEventListener("click", e => { if (pickId && !e.target.closest("#picker, [data-st], [data-u], [data-pu], [data-d], [data-x]")) closePicker(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closePicker(); });
 $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.mode = b.dataset.mode; S.zoom = null; $("info").textContent = helpText(); render(); });
@@ -1001,8 +1011,10 @@ $("flip26").addEventListener("change", e => { S.flip = e.target.checked; render(
 $("tiltSrc").addEventListener("change", e => { S.tilt = ["b", "c"].includes(e.target.value) ? e.target.value : "a"; render(); });
 $("tool").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.tool = b.dataset.tool; S.zoom = null; render(); $("info").textContent = helpText(); });
 $("gview").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.gfull = b.dataset.g === "1"; closePicker(); render(); });
-$("ovBoth").addEventListener("change", e => { S.over = e.target.checked; render(); $("info").textContent = S.over ? (S.zoom ? "Dashed lines show the " + (S.ch === "u" ? "House" : "Senate") + " districts on top. Taps still pick the shaded " + chName(S.ch) + " districts." : "Tap a state to see both chambers' lines together.") : helpText(); });
-$("chamber").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.ch = b.dataset.ch; closePicker(); render(); if (S.zoom) loadLeg(S.zoom, S.ch); $("info").textContent = helpText(); });
+$("chamber").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.ch === "b") { S.over = true; if (S.zoom === "NE") S.ch = "u"; } else { S.over = false; S.ch = b.dataset.ch; }
+  S.pair = null; closePicker(); render(); if (S.zoom) { loadLeg(S.zoom, S.ch); if (S.over) loadLeg(S.zoom, S.ch === "u" ? "l" : "u"); }
+  $("info").textContent = S.over ? (S.zoom ? "Both chambers shown. Tap any spot to rate the Senate or the House district there." : "Tap a state to see its Senate and House districts together.") : helpText(); });
 // Year labels above the Custom Lean slider, showing where each presidential year (and 2026) falls on the scale.
 function leanMarks(){
   const box = $("leanMarks"), rg = $("leanRange"); if (!box || !rg || !rg.offsetWidth) return;
@@ -1064,7 +1076,11 @@ $("map").addEventListener("click", e => {
   const c = e.target.closest("[data-c]");
   if (c) { S.selCounty = c.dataset.c; drawZoom(); $("info").textContent = countyInfo(S.selCounty); return; }
   const lx = e.target.closest("[data-x]");
-  if (lx && S.mode === "l") { openPicker(lx.dataset.x, e); return; }
+  if (lx && S.mode === "l") { S.pair = null;
+    if (S.over) { let other = null; const pt = $("map").createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      for (const o of document.querySelectorAll("#gC path[data-o]")) { const m = o.getScreenCTM(); if (m && o.isPointInFill(pt.matrixTransform(m.inverse()))) { other = o.dataset.o; break; } }
+      if (other) S.pair = S.ch === "u" ? [lx.dataset.x, other] : [other, lx.dataset.x]; }
+    openPicker(lx.dataset.x, e); return; }
   const p = e.target.closest("[data-st]"); if (!p || !p.dataset.st) return;
   const ab = p.dataset.st;
   if (S.mode === "l") { closePicker(); if (ab === "DC") { $("info").textContent = "The District of Columbia has no state legislature."; return; }
