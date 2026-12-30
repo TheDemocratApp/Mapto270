@@ -947,10 +947,14 @@ function openPicker(id, e){
   let side = "";
   if (S.mode !== "h") { const pm = unitMargin(id); if (pm !== null) side = ` <b class="pm ${pm > 0.05 ? "d" : pm < -0.05 ? "r" : ""}">${fmtM(pm)}</b>__I1__`; }
   let tl = "";
-  if (RES && !lit && ((S.mode === "p" && isTilt() && !DIST[id]) || ((S.mode === "s" || S.mode === "g") && envOf(S.mode)))) { const t = blendTilt(id);
-    if (t !== null && !isNaN(t)) { const nat = S.mode === "p" ? baseNat() + S.sw[0] : envOf(S.mode)[1], side1 = t > 0.05 ? "Democratic" : "Republican";
-      tl = `<div class="tl">State tilt <b class="${t > 0.05 ? "d" : t < -0.05 ? "r" : ""}">${fmtM(t)}</b>${tip("State tilt: how this state votes compared with the whole country. " + (Math.abs(t) < 0.05 ? "Even means it votes the same as the nation." : fmtM(t) + " means it runs " + Math.abs(t).toFixed(1) + " points more " + side1 + " than the nation, whatever kind of year it is."))}</div>`;
-      side = side.replace("__I1__", tip("The margin on this map: the state tilt (" + fmtM(t) + ") plus the national lean you picked (" + fmtM(nat) + "). Regional swing sliders are added too if you moved them.")); } }
+  // State tilt: how the state votes compared with the nation. Shown on every president map with results behind it, and on Senate and governor lean maps.
+  { const pm = S.mode === "p", yi = pm ? pbase()[2] : -1; let t = null, nat = null, yr = "";
+    if (RES && !lit && pm && yi >= 0) { const reg = DIST[id] ? DIST_REG[id] : BY_AB[id].reg, raw = margin(id) - S.sw[0] - S.sw[reg];
+      if (isTilt()) { t = raw; nat = S.sw[0]; } else { t = raw - natMargin(yi); nat = natMargin(yi) + S.sw[0]; yr = RES.years[yi]; } }
+    else if (RES && !lit && (S.mode === "s" || S.mode === "g") && envOf(S.mode)) { t = blendTilt(id); nat = envOf(S.mode)[1]; }
+    if (t !== null && !isNaN(t)) { const side1 = t > 0.05 ? "Democratic" : "Republican", what = DIST[id] ? "district" : "state";
+      tl = `<div class="tl">${DIST[id] ? "District" : "State"} tilt <b class="${t > 0.05 ? "d" : t < -0.05 ? "r" : ""}">${fmtM(t)}</b>${yr ? " in " + yr : ""}${tip("Tilt: how this " + what + " votes compared with the whole country" + (yr ? " in " + yr : "") + ". " + (Math.abs(t) < 0.05 ? "Even means it voted the same as the nation." : fmtM(t) + " means it " + (yr ? "ran " : "runs ") + Math.abs(t).toFixed(1) + " points more " + side1 + " than the nation" + (yr ? " that year." : ", whatever kind of year it is.")))}</div>`;
+      side = side.replace("__I1__", tip("The margin on this map: the " + what + " tilt (" + fmtM(t) + ") plus the national " + (yr ? "margin" : "lean you picked") + " (" + fmtM(nat) + "). Regional swing sliders are added too if you moved them.")); } }
   side = side.replace("__I1__", tip("The winning margin this map shows here. D+ means Democrats ahead by that many points, R+ means Republicans."));
   el.innerHTML = `<div class="ph"><span>${nm}${side}</span><button data-x="1" aria-label="Close">×</button></div>` + tl + hist +
     `<div class="pr">${btn(1,"Safe")}${btn(2,"Likely")}${btn(3,"Lean")}${btn(8,"Tilt")}</div>` +
