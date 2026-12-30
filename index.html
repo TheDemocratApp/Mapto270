@@ -143,7 +143,7 @@ select.ctl{font-weight:600;max-width:100%}
 #chamberDesc b.kU{color:#a78bfa} #chamberDesc b.kL{color:#ff9d3c}
 #picker .ptabs{display:flex;gap:6px} #picker .ptabs button{flex:1;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 4px;font-weight:800;font-size:12.5px;cursor:pointer}
 #picker .ptabs button.kU[aria-pressed="true"]{border-color:#a78bfa} #picker .ptabs button.kL[aria-pressed="true"]{border-color:#ff9d3c} #picker .ptabs button[aria-pressed="false"]{opacity:.7}
-.savedrow{display:flex;gap:6px;flex-wrap:wrap} .savedrow select{min-width:150px;max-width:240px} .savedrow button{font-weight:700;cursor:pointer;color:var(--ink)} #saveMap{border-color:var(--accent)}.topacts{display:flex;gap:6px;flex-wrap:wrap;margin-left:10px}@media (max-width:620px){.topacts{margin-left:0}}
+.savedrow{display:flex;gap:6px;flex-wrap:wrap} .savedrow select{min-width:150px;max-width:240px} .savedrow button{font-weight:700;cursor:pointer;color:var(--ink)} #saveMap{border-color:var(--accent)}.savedrow button.pri{background:var(--accent);border-color:var(--accent);color:#fff}.topacts{display:flex;gap:6px;flex-wrap:wrap;margin-left:10px}@media (max-width:620px){.topacts{margin-left:0}}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:none;padding:8px 12px;font-weight:600;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
@@ -196,8 +196,8 @@ select.ctl{font-weight:600;max-width:100%}
     </div>
     <small id="chamberDesc"></small></div>
   <div class="fld" id="savedFld"><label for="savedSel">My saved maps</label>
-    <div class="savedrow"><select class="ctl" id="savedSel" aria-describedby="savedDesc"></select><button class="ctl" id="saveMap">Save this map</button><button class="ctl" id="delMap" hidden>Delete</button><span class="topacts"><button class="ctl" data-do="copyLink">Copy link</button><button class="ctl" data-do="saveImg">Save as image</button><button class="ctl" data-do="reset">Reset this map</button></span></div>
-    <small id="savedDesc">Kept in this browser only. Nothing is sent anywhere.</small></div>
+    <div class="savedrow"><select class="ctl" id="savedSel" aria-describedby="savedDesc"></select><button class="ctl" id="saveMap">Save this map</button><button class="ctl" id="delMap" hidden>Delete</button><span class="topacts"><button class="ctl pri" id="copyLink">Copy link to this map</button><button class="ctl" id="saveImg">Save as image</button><button class="ctl" id="reset">Reset this map</button><span id="shareHint" hidden></span></span></div>
+    <small id="savedDesc">Saved maps are kept in this browser only. The link holds your whole scenario, so anyone who opens it sees this exact map.</small></div>
 </section>
 <div class="cut" id="cutRow" hidden>
   <div class="cuthead">Which states start blank? <span class="hint" id="cutN"></span></div>
@@ -391,12 +391,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
   <div class="sl"><label for="sw3">South <output id="o3"></output></label><input type="range" id="sw3" min="-30" max="30" step="0.1" value="0"></div>
   <div class="sl"><label for="sw4">West <output id="o4"></output></label><input type="range" id="sw4" min="-30" max="30" step="0.1" value="0"></div>
 </section>
-<section class="row actions">
-  <button class="pri" id="copyLink">Copy link to this map</button>
-  <button id="saveImg">Save as image</button>
-  <button id="reset">Reset this map</button>
-  <span class="hint" id="shareHint">Your scenario is saved in the link, so anyone who opens it sees this exact map.</span>
-</section>
+
 <section class="notes">
   <h2>About the data</h2>
   <ul>
@@ -1318,8 +1313,8 @@ paintRanges();
 // The same three actions as the row under the map, repeated beside the saved maps; their messages show up here too
 { const desc = $("savedDesc"), base = desc.textContent; let tm;
   const say = t => { desc.textContent = t; clearTimeout(tm); tm = setTimeout(() => { desc.textContent = base; }, 5000); };
-  document.querySelector(".topacts").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; $(b.dataset.do).click(); if (b.dataset.do === "reset") say("Map reset."); });
-  new MutationObserver(() => { const t = $("shareHint").textContent; if (t && !/^Your scenario/.test(t)) say(t.length > 90 ? t.slice(0, 90) + "…" : t); }).observe($("shareHint"), {childList: true, characterData: true, subtree: true}); }
+  $("reset").addEventListener("click", () => say("Map reset."));
+  new MutationObserver(() => { const t = $("shareHint").textContent; if (t) say(t.length > 90 ? t.slice(0, 90) + "…" : t); }).observe($("shareHint"), {childList: true, characterData: true, subtree: true}); }
 </script>
 </body>
 </html>
