@@ -11,6 +11,7 @@ Static site for mapto270.com. No build step and no server code.
 - `results.json` – 2008–2024 presidential results by state and county
 - `districts.json` – 2026 congressional district shapes
 - `house.json` – 2026 House results by district
+- `leg.json` – current state legislators by state, chamber and district (Open States roster, Dec 29, 2026; CC0)
 - `georgia/index.html` – street-level map of Georgia State Senate and House districts
 - `scripts/fetch-georgia-districts.sh` – optional, saves Georgia district lines into the site
 
@@ -47,6 +48,7 @@ To preview locally: `npx serve .` (opening index.html by double-click will not l
 - 2026 Senate, governor and House figures were extracted automatically from Wikipedia (copy dated Dec 14, 2026) and need checking against official results.
 - California, New York, Ohio and Virginia House districts show winners only; winners there were derived from state seat totals and a list of close races.
 - District history covers 2026 only.
+- State legislative districts load from the Census Bureau when a state is opened, so they need an internet connection and have only been tested with stand-in shapes. They show the current member, not election results.
 - Missouri and Louisiana House districts may show pre-2026 lines.
 - 2012 and 2016 presidential margins are near-final counts, about a point off certified in places.
 - Lean figures for 2000–2022 were entered from memory and should be verified.
