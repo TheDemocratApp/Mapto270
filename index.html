@@ -123,6 +123,7 @@ h1 b{color:var(--accent);font-weight:800}
 .fld > small:empty{display:none}
 .ctl{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:38px}
 select.ctl{font-weight:600;max-width:100%}
+.savedrow{display:flex;gap:6px;flex-wrap:wrap} .savedrow select{min-width:150px;max-width:240px} .savedrow button{font-weight:700;cursor:pointer;color:var(--ink)} #saveMap{border-color:var(--accent)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:none;padding:8px 12px;font-weight:600;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
@@ -166,6 +167,9 @@ select.ctl{font-weight:600;max-width:100%}
       <button data-ch="l" aria-pressed="false">State houses</button>
     </div>
     <small id="chamberDesc"></small></div>
+  <div class="fld" id="savedFld"><label for="savedSel">My saved maps</label>
+    <div class="savedrow"><select class="ctl" id="savedSel" aria-describedby="savedDesc"></select><button class="ctl" id="saveMap">Save this map</button><button class="ctl" id="delMap" hidden>Delete</button></div>
+    <small id="savedDesc">Kept in this browser only. Nothing is sent anywhere.</small></div>
 </section>
 <div class="cut" id="cutRow" hidden>
   <div class="cuthead">Which states start blank? <span class="hint" id="cutN"></span></div>
@@ -654,7 +658,7 @@ function render(){
       `<li><i class="sw c${val(u)}"></i><span>${DIST[u] ? (u.startsWith("ME") ? "Maine" : "Nebraska") + " district " + u[2] : NAMES[u]}</span><b class="${pm > 0.05 ? "d" : pm < -0.05 ? "r" : ""}">${fmtM(pm)}</b></li>`).join("");
   }
   markPicked();
-  tally(); syncHash();
+  tally(); syncHash(); drawSaved();
 }
 function tally(){
   const m = S.mode, lg = legNow(), ids = lg ? lg.list.map(x => x.id) : m === "l" ? units("l").filter(i => i[0] === S.ch) : units(m);
@@ -863,6 +867,29 @@ function syncHash(){
   clearTimeout(hashTimer);
   hashTimer = setTimeout(() => { const h = encode(); if (h === lastHash) return; lastHash = h; writeHash(h); }, 350);
 }
+// Saved maps: a name, the date and the map's link code, kept in this browser's own storage.
+const SAVE_KEY = "mapto270.saved";
+function savedMaps(){ try { const a = JSON.parse(localStorage.getItem(SAVE_KEY) || "[]"); return Array.isArray(a) ? a.filter(x => x && typeof x.n === "string" && typeof x.h === "string") : []; } catch (e) { return []; } }
+function storeSaved(a){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(a.slice(0, 100))); return true; } catch (e) { return false; } }
+const savedDate = t => new Date(t).toLocaleDateString(undefined, {month: "short", day: "numeric", year: "numeric"});
+function drawSaved(){
+  const a = savedMaps(), sel = $("savedSel"), cur = encode(), i = a.findIndex(x => x.h === cur);
+  sel.replaceChildren(new Option(a.length ? "Open a saved map (" + a.length + ")" : "None saved yet", ""), ...a.map((x, j) => new Option(x.n + " · " + savedDate(x.t), String(j))));
+  sel.value = i >= 0 ? String(i) : ""; sel.disabled = !a.length; $("delMap").hidden = i < 0;
+}
+$("saveMap").addEventListener("click", () => {
+  const h = encode(), a = savedMaps(), was = a.find(x => x.h === h);
+  const name = (prompt("Name this map", was ? was.n : $("scTitle").textContent.trim() || "My map") || "").trim().slice(0, 60);
+  if (!name) return;
+  const rest = a.filter(x => x.h !== h && x.n !== name);
+  $("info").textContent = storeSaved([{n: name, t: Date.now(), h}].concat(rest)) ? "Saved “" + name + "”. Find it under My saved maps on this device." : "Could not save. This browser is blocking storage for the site.";
+  drawSaved();
+});
+$("savedSel").addEventListener("change", e => { const x = savedMaps()[+e.target.value]; if (e.target.value === "" || !x) return;
+  closePicker(); S.zoom = null; S.selCounty = null;
+  if (decode(x.h)) { lastHash = x.h; writeHash(x.h); render(); $("info").textContent = "Opened “" + x.n + "”, saved " + savedDate(x.t) + "."; } else { $("info").textContent = "That saved map could not be opened."; drawSaved(); } });
+$("delMap").addEventListener("click", () => { const a = savedMaps(), cur = encode(), x = a.find(y => y.h === cur); if (!x || !confirm("Delete “" + x.n + "” from your saved maps?")) return;
+  storeSaved(a.filter(y => y !== x)); drawSaved(); $("info").textContent = "Deleted “" + x.n + "”. The map on screen is unchanged."; });
 addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h && h !== lastHash && decode(h)) { lastHash = h; render(); } });
 
 // ---------- interaction ----------
