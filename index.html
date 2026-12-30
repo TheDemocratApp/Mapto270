@@ -657,7 +657,8 @@ function baseVal(id){
   if (isLid(id)) { const it = legItem(id), ps = it ? it.members.map(x => x[1]) : []; if (blank || !ps.length) return 0;
     return ps.every(x => x === "D") ? 1 : ps.every(x => x === "R") ? 7 : 4; }
   if (m === "p") { const H = histNow(); if (H) return hVal(H, id); if (S.base.p[0] === "h") return 0;
-    if (S.base.p === "w28" && RES && isSwing(id)) return 0; const x = margin(id); return x === null ? 0 : rate(x); }
+    // swing states stay blank only until a national lean or that state's regional swing is applied; then they take the colour the lean gives them
+    if (S.base.p === "w28" && RES && isSwing(id) && !S.sw[0] && !S.sw[DIST[id] ? DIST_REG[id] : BY_AB[id].reg]) return 0; const x = margin(id); return x === null ? 0 : rate(x); }
   if (blank) return 0;
   if ((m === "s" || m === "g") && envOf(m)) return RES ? rate(blendTilt(id) + envOf(m)[1]) : 0;
   if (m === "s") return SEN[id][0] === "D" ? 1 : 7;
