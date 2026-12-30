@@ -134,11 +134,12 @@ h1 b{color:var(--accent);font-weight:800}
   #topCtl{display:contents}
   #topCtl > .fld{order:3;width:100%}
   #topCtl > .fld[hidden]{display:none}
-  #topCtl > .fld:has(#base), #topCtl > .fld:has(#gview), #topCtl > .fld:has(#chamber){order:1}
+  #topCtl > .fld:has(#base), #topCtl > .fld:has(#tiltSrc), #topCtl > .fld:has(#gview), #topCtl > .fld:has(#chamber){order:1}
   #topCtl > .fld:has(#base) > small{display:none}
   .mapbox{order:2}
   #cutRow{order:3}
-  #envs, #sliders, .notes, #publisher, footer.credits{order:4}
+  .wrap > .leanlist{order:4;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:0;padding:12px 12px 8px}
+  #envs, #sliders, .notes, #publisher, footer.credits{order:5}
 }
 .fld{display:flex;flex-direction:column;gap:4px;max-width:100%}
 .fld:has(> [hidden]){display:none}
@@ -1329,6 +1330,11 @@ paintRanges();
   const say = t => { desc.textContent = t; clearTimeout(tm); tm = setTimeout(() => { desc.textContent = base; }, 5000); };
   $("reset").addEventListener("click", () => say("Map reset."));
   new MutationObserver(() => { const t = $("shareHint").textContent; if (t) say(t.length > 90 ? t.slice(0, 90) + "…" : t); }).observe($("shareHint"), {childList: true, characterData: true, subtree: true}); }
+
+// Phones: the lean chart sits in its own box under the settings, not inside the map box
+{ const mq = matchMedia("(max-width:620px)"), ll = $("leanList"), home = ll.parentNode, after = ll.nextSibling, wrap = document.querySelector(".wrap");
+  const place = () => { if (mq.matches) { if (ll.parentNode !== wrap) wrap.insertBefore(ll, $("envs")); } else if (ll.parentNode !== home) home.insertBefore(ll, after); };
+  mq.addEventListener("change", place); place(); }
 </script>
 </body>
 </html>
