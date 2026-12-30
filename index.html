@@ -141,7 +141,10 @@ h1 b{color:var(--accent);font-weight:800}
   #topCtl > .fld:has(#base), #topCtl > .fld:has(#tiltSrc){order:1;flex:1 1 calc(50% - 6px)}
   #topCtl > .fld:has(#base) .ctl, #topCtl > .fld:has(#tiltSrc) .ctl{width:100%;min-width:0;text-overflow:ellipsis}
   #topCtl > .fld:has(#base) > small, #topCtl > .fld:has(#tiltSrc) > small{display:none}
-  #topCtl > .fld:has(#gview), #topCtl > .fld:has(#chamber){order:2}
+  #topCtl > .fld:has(#gview), #topCtl > .fld:has(#chamber), #topCtl > .fld:has(#tool){order:2}
+  #topCtl > .fld:has(#tool) .seg{display:flex;width:100%}
+  #topCtl > .fld:has(#tool) > small, #topCtl > .fld:has(#tool) > .lbl{display:none}
+  #topCtl > .fld:has(#tool) .seg button{flex:1}
   .setbox{order:3;display:block;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0}
   .setbox[hidden]{display:none}
   .setbox > summary{list-style:none;display:flex;align-items:baseline;justify-content:space-between;padding:12px 14px;font-weight:800;font-size:15px;cursor:pointer}
@@ -197,7 +200,7 @@ select.ctl{font-weight:600;max-width:100%}
 .cut .names{margin-top:2px} .cutline{align-items:flex-start}
 .cut label{font-size:13px;font-weight:700} .cut label.chk{font-weight:500;display:flex;gap:8px;align-items:flex-start} .cut label.chk input{width:18px;height:18px;flex:none;margin:1px 0 0} .cut input{width:100%;accent-color:var(--accent);margin:0}
 </style>
-<details class="setbox" id="setBox"><summary><span>Settings</span><em></em></summary><div class="setin" id="setIn"></div></details>
+<details class="setbox" id="setBox"><summary><span>Additional Settings</span><em></em></summary><div class="setin" id="setIn"></div></details>
 <section class="row" id="topCtl">
   <div class="fld"><label for="base">Starting map</label>
     <select class="ctl" id="base"></select>
@@ -1353,11 +1356,11 @@ paintRanges();
   const place = () => { if (mq.matches) { if (ll.parentNode !== wrap) wrap.insertBefore(ll, $("envs")); } else if (ll.parentNode !== home) home.insertBefore(ll, after); };
   mq.addEventListener("change", place); place(); }
 
-// Phones: "When you tap a state" and "Which states start blank?" live inside a collapsible Settings section above the map
-{ const mq = matchMedia("(max-width:620px)"), box = $("setBox"), inn = $("setIn"), top = $("topCtl"), cut = $("cutRow"), tool = $("tool").closest(".fld"), toolNext = tool.nextElementSibling;
-  const place = () => { if (mq.matches) { if (tool.parentNode !== inn) { inn.appendChild(tool); inn.appendChild(cut); } }
-    else if (tool.parentNode === inn) { top.insertBefore(tool, toolNext); top.parentNode.insertBefore(cut, top.nextSibling); } };
-  const sync = () => { box.hidden = $("tool").hidden && cut.hidden; };
+// Phones: "Which states start blank?" lives inside a collapsible Additional Settings section above the map, shown only on views that have it
+{ const mq = matchMedia("(max-width:620px)"), box = $("setBox"), inn = $("setIn"), top = $("topCtl"), cut = $("cutRow");
+  const place = () => { if (mq.matches) { if (cut.parentNode !== inn) inn.appendChild(cut); }
+    else if (cut.parentNode === inn) top.parentNode.insertBefore(cut, top.nextSibling); };
+  const sync = () => { box.hidden = cut.hidden; };
   mq.addEventListener("change", place); place();
   const r1 = render; render = function(){ const out = r1.apply(this, arguments); sync(); return out; }; sync(); }
 </script>
