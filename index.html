@@ -111,7 +111,7 @@ h1 b{color:var(--accent);font-weight:800}
 .bar{position:relative;display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--none);margin-top:8px}
 .bar i{display:block;height:100%}
 .barwrap{position:relative}
-.barwrap{padding:6px 0;margin-top:2px}.barwrap .bar{margin-top:0} .barwrap::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
+.barwrap{padding:6px 0;margin-top:2px}.barwrap .bar{margin-top:0} .barwrap::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--lg-ink)}
 .title{font-weight:700;font-size:14px;margin-bottom:6px}
 </style>
 <section class="tally" aria-live="polite">
@@ -1239,7 +1239,7 @@ async function mapImage(){
   const bx = 40, bw = W - 80, by = 138, bh = 16; let off = 0; const segs = [...$("bar").children].filter(e => e.offsetWidth > 0), tot = segs.reduce((a, e) => a + e.offsetWidth, 0) || 1;
   x.fillStyle = v("--none"); x.fillRect(bx, by, bw, bh);
   segs.forEach(e => { const w = e.offsetWidth / tot * bw; x.fillStyle = getComputedStyle(e).backgroundColor; x.fillRect(bx + off, by, w + .5, bh); off += w; });
-  x.fillStyle = v("--ink"); x.fillRect(W / 2 - 1.5, by - 5, 3, bh + 10);
+  x.fillStyle = v("--lg-ink"); x.fillRect(W / 2 - 1.5, by - 5, 3, bh + 10);
   x.drawImage(img, 0, TOP, W, MH);
   x.textAlign = "left"; x.font = F(800, 26); const y = H - 20;
   // the logo, stacked as in the header: split map above, wordmark and slider below
