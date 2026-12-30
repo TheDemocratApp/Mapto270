@@ -1374,8 +1374,8 @@ async function mapImage(){
   // which state-tilt setting made this map, on the maps where that setting is in play
   { const ts = $("tiltSrc"), on = !ts.hidden || (S.mode === "p" && S.base.p === "t26");
     if (on) { const lab = [...ts.options].find(o => o.value === tiltOf()).textContent, t1 = "State tilt from: "; x.textAlign = "right";
-      x.font = F(700, 20); x.fillStyle = v("--ink"); x.fillText(lab, W - 40, y - 30); const lw = x.measureText(lab).width;
-      x.font = F(500, 20); x.fillStyle = v("--mute"); x.fillText(t1, W - 40 - lw, y - 30); } }
+      x.font = F(700, 20); x.fillStyle = v("--ink"); x.fillText(lab, W - 40, 50); const lw = x.measureText(lab).width;
+      x.font = F(500, 20); x.fillStyle = v("--mute"); x.fillText(t1, W - 40 - lw, 50); } }
   return await new Promise(res => c.toBlob(res, "image/png"));
 }
 $("saveImg").addEventListener("click", async () => {
