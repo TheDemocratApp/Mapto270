@@ -197,6 +197,7 @@ select.ctl{font-weight:600;max-width:100%}
 .zoomer button{border:0;background:none;color:var(--ink);width:40px;height:38px;font-size:22px;font-weight:700;line-height:1;cursor:pointer}
 .zoomer button+button{border-top:1px solid var(--line)} .zoomer #zFit{font-size:12px}
 .zoomer button:disabled{opacity:.35;cursor:default}
+@media (max-width:899px){.zoomer{position:static;flex-direction:row;width:max-content;margin:6px 2px 0 auto;box-shadow:none} .zoomer button{height:34px} .zoomer button+button{border-top:0;border-left:1px solid var(--line)}}
 #map path{stroke:var(--stroke);stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}
 #map .r0{fill:var(--none)}#map .r1{fill:var(--d1)}#map .r2{fill:var(--d2)}#map .r3{fill:var(--d3)}#map .r4{fill:var(--toss)}
 #map .r8{fill:var(--d4)}#map .r9{fill:var(--r4)}
@@ -207,7 +208,7 @@ select.ctl{font-weight:600;max-width:100%}
 #map path.sel{stroke:var(--ink);stroke-width:2.5}
 #map text{font-size:calc(11px / var(--zk,1));font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none;fill:#fff}
 @media (max-width:620px){#map text{font-size:calc(17px / var(--zk,1))}}
-#map text.dk{fill:#131722} #map text.mu{fill:var(--mute)}
+#map text .ev{font-weight:600;font-size:.92em} #map text.dk{fill:#131722} #map text.mu{fill:var(--mute)}
 #back{position:absolute;left:14px;top:14px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;font-weight:600;cursor:pointer}
 .swingnote{font-size:13px;padding:8px 6px 2px;color:var(--mute)} .swingnote b{color:var(--ink)} .swingnote a,.notes a,.credits a{color:var(--accent);font-weight:700}
 .credits{color:var(--mute);font-size:12px;max-width:70ch;border-top:1px solid var(--line);padding-top:10px}
@@ -310,8 +311,10 @@ select.ctl{font-weight:600;max-width:100%}
 .own label{font-weight:700}
 .ownrow{display:flex;gap:10px;align-items:center}
 .leanmarks{position:relative;margin-bottom:-11px}
-.leanmarks button{position:absolute;bottom:0;transform:translateX(-50%);border:0;background:none;padding:0;cursor:pointer;font-size:11px;font-weight:700;line-height:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center}
-.leanmarks button{min-width:14px} .leanmarks button i{display:block;width:2px;height:7px;border-radius:1px;margin-top:2px}
+.leanmarks button{border:0;background:none;padding:0;cursor:pointer;font-size:11px;font-weight:700;line-height:13px;color:var(--mute)}
+.leanmarks button.tk{position:absolute;bottom:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.leanmarks .lb{position:absolute;bottom:10px;transform:translateX(-50%);white-space:nowrap;line-height:13px} .leanmarks .lb em{font-style:normal;font-size:10px;color:var(--mute);margin:0 1px}
+.leanmarks button.tk{min-width:10px} .leanmarks button i{display:block;width:2px;height:7px;border-radius:1px;margin-top:2px}
 .leanmarks button.d i{background:var(--d2)} .leanmarks button.r i{background:var(--r2)}
 .leanmarks button:hover,.leanmarks button.on{color:var(--ink)}
 .ownrow input[type=range]{flex:1;min-width:0}
@@ -635,7 +638,11 @@ function render(){
     $("gD").style.display = m === "h" ? "" : "none";
     if (m === "h") document.querySelectorAll("#gD path").forEach(p => p.setAttribute("class", "r" + val(p.dataset.d) + (S.zoom && p.dataset.d.slice(0,2) !== S.zoom ? " dim" : "")));
     document.querySelectorAll("#gL text").forEach(t => { const u = unitFor(t.dataset.st), v = u ? val(u) : -1;
-      t.setAttribute("class", v < 0 ? "mu" : (v === 0 || v === 3 || v === 4 || v === 5 || v === 8 || v === 9) ? "dk" : ""); t.style.display = S.zoom || m === "h" ? "none" : ""; });
+      t.setAttribute("class", v < 0 ? "mu" : (v === 0 || v === 3 || v === 4 || v === 5 || v === 8 || v === 9) ? "dk" : ""); t.style.display = S.zoom || m === "h" ? "none" : "";
+      // on the president map each label carries the state's electoral votes for that year underneath
+      const ab = t.dataset.st, want = m === "p" ? ab + "|" + EV[pbase()[3]][ab] : ab;
+      if (t.dataset.lab !== want) { t.dataset.lab = want;
+        if (m === "p") t.innerHTML = `<tspan x="0" dy="-0.5em">${ab}</tspan><tspan x="0" dy="1.1em" class="ev">${EV[pbase()[3]][ab]}</tspan>`; else t.textContent = ab; } });
     drawZoom();
   } else if (!isMap) document.querySelectorAll("#grid button").forEach(b => b.className = "r" + val(b.dataset.u));
   // chips
@@ -987,12 +994,17 @@ function leanMarks(){
   const box = $("leanMarks"), rg = $("leanRange"); if (!box || !rg || !rg.offsetWidth) return;
   const bw = box.getBoundingClientRect(), rw = rg.getBoundingClientRect(), th = 16, min = +rg.min, max = +rg.max, cur = +rg.value;
   const items = ENV.map((e, i) => ({i, y: e[0], v: e[1]})).filter(e => e.y % 4 === 0 || e.y === "2026").sort((a, b) => a.v - b.v);
-  // Every tick is the same size and shape. A year's label is shown only where it has room, most recent years first.
+  // Every tick is the same size and shape, and every one is labelled. Two years that sit too close for separate labels share one ('04/'24).
   for (const it of items) it.x = rw.left - bw.left + th / 2 + (it.v - min) / (max - min) * (rw.width - th);
+  const groups = [];
+  for (const it of items) { const g = groups[groups.length - 1]; if (g && g.items.length < 2 && it.x - g.items[g.items.length - 1].x < 22) g.items.push(it); else groups.push({items: [it]}); }
+  for (const g of groups) { g.cx = (g.items[0].x + g.items[g.items.length - 1].x) / 2; g.w = g.items.length * 17 + (g.items.length - 1) * 5; g.y = Math.max(...g.items.map(i => +i.y)); }
   const shown = [];
-  for (const it of [...items].sort((a, b) => b.y - a.y)) if (shown.every(o => Math.abs(o.x - it.x) >= 21)) { it.lab = true; shown.push(it); }
+  for (const g of [...groups].sort((a, b) => b.y - a.y)) if (shown.every(o => Math.abs(o.cx - g.cx) >= (o.w + g.w) / 2 + 2)) { g.lab = true; shown.push(g); }
+  const btn = (it, txt, cls) => `<button type="button" data-env="${it.i}" class="${cls} ${it.v > 0 ? "d" : "r"}${Math.abs(cur - it.v) < 0.06 ? " on" : ""}" title="${it.y}: ${fmtM(it.v)}" aria-label="${it.y} lean, ${fmtM(it.v)}"`;
   box.style.height = "25px";
-  box.innerHTML = items.map(it => `<button type="button" data-env="${it.i}" class="${it.v > 0 ? "d" : "r"}${Math.abs(cur - it.v) < 0.06 ? " on" : ""}" style="left:${it.x.toFixed(1)}px" title="${it.y}: ${fmtM(it.v)}" aria-label="${it.y} lean, ${fmtM(it.v)}">${it.lab ? "&rsquo;" + it.y.slice(2) : ""}<i></i></button>`).join("");
+  box.innerHTML = items.map(it => btn(it, "", "tk") + ` style="left:${it.x.toFixed(1)}px"><i></i></button>`).join("") +
+    groups.filter(g => g.lab).map(g => `<span class="lb" style="left:${g.cx.toFixed(1)}px">` + g.items.map(it => btn(it, "", "yr") + `>&rsquo;${it.y.slice(2)}</button>`).join("<em>/</em>") + `</span>`).join("");
 }
 addEventListener("resize", leanMarks);
 function applyEnv(i){ if (!RES || !ENV[i]) return; const env = ENV[i]; S.envIdx = i;
