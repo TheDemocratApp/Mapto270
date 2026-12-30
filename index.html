@@ -1100,7 +1100,11 @@ $("picker").addEventListener("click", e => { e.stopPropagation(); const b = e.ta
 document.addEventListener("click", e => { if (pickId && !e.target.closest("#picker, [data-st], [data-u], [data-pu], [data-d], [data-x]")) closePicker(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closePicker(); });
 $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.mode = b.dataset.mode; S.zoom = null; $("info").textContent = helpText(); render(); });
-$("base").addEventListener("change", e => { S.ov[S.mode] = {}; closePicker();   // a new starting map starts clean: your own picks are cleared
+// Your picks belong to the starting map they were made on: leaving a map sets them aside, coming back to it restores them (until the page is closed)
+const KEPT = {}; let prevBase = null;
+for (const ev of ["pointerdown", "focus", "keydown"]) $("base").addEventListener(ev, e => { prevBase = S.mode + ":" + e.target.value; });
+$("base").addEventListener("change", e => { if (prevBase && prevBase.split(":")[0] === S.mode) KEPT[prevBase] = S.ov[S.mode];
+  S.ov[S.mode] = KEPT[S.mode + ":" + e.target.value] || {}; prevBase = S.mode + ":" + e.target.value; closePicker();
   if (S.mode === "p" && e.target.value[0] === "L") { S.base.p = "n28"; S.sw = [0,0,0,0,0]; S.selCounty = null; applyEnv(+e.target.value.slice(1)); $("info").textContent = helpText(); return; }
   S.base[S.mode] = e.target.value; S.selCounty = null; if (S.mode === "p") S.sw = [0,0,0,0,0]; render(); $("info").textContent = helpText(); });
 const stepCut = d => { S.cut = Math.max(2, Math.min(20, S.cut + d)); render(); };
