@@ -250,7 +250,7 @@ select.ctl{font-weight:600;max-width:100%}
     <select class="ctl" id="base"></select>
     <small id="baseDesc"></small></div>
   <div class="fld"><label for="tiltSrc">State tilt from</label>
-    <select class="ctl" id="tiltSrc"><option value="a">2024 only</option><option value="b">2024 + 2026</option><option value="c">2026 only</option></select>
+    <select class="ctl" id="tiltSrc"><option value="a">2024 only</option><option value="b">2024 + 2026</option><option value="c">2026 only</option><option value="d">2026 + Projected 2028 Shifts</option></select>
     <small id="tiltDesc"></small></div>
   <div class="fld"><span class="lbl" id="toolLbl">When you tap a state</span>
     <div class="seg" id="tool" role="group" aria-labelledby="toolLbl">
@@ -486,7 +486,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
     <li>Presidential results for 1976 to 2004 are certified state totals from the MIT Election Data and Science Lab's U.S. President 1976 to 2020 file. They have no county view, and Maine and Nebraska districts show the statewide margin for those years, since neither state split its electoral votes then. Electoral totals count each state for its winner, so years with a faithless elector differ by one from the official count.</li>
     <li>Results for 1788 to 1972 are the state-by-state tables published on Wikipedia, taken from the MapifyStats US-Presidential-Election-Data collection, with every year's electoral totals checked against the official count. Three years needed other sources: 1916 uses state vote shares from the us-party-system-clustering dataset, and 1808 and 1812 use the recorded electoral votes by state. These maps use today's state shapes, so West Virginia before 1864 and Maine before 1820 are coloured with the states they were then part of. Painting works on these maps; the lean and swing sliders and county view do not.</li>
     <li>Maine and Nebraska district margins are approximate. Alaska reports by district, so it is shown statewide. Connecticut has no 2024 county view because it switched to planning regions.</li>
-    <li>The default starting point is each state's built-in tilt: its 2024 presidential margin with the national R+1.5 removed, which is how it would vote in a tied national year. The 2026 tilt is built the same way from the U.S. House vote: every district in the state added up, minus the national House vote of D+14.2. "2024 + 2026" averages the two. For 18 states whose statewide House totals were not yet published (AL, AR, CT, DE, HI, ID, KS, MA, MD, ME, MS, NH, NM, OK, OR, SD, WV, WY) the 2026 figure is the average of the district margins. Alaska (no normal two-party race), Virginia and DC use 2024 alone. Seats one party left uncontested push a state's House figure toward the other party.</li>
+    <li>The default starting point is each state's built-in tilt: its 2024 presidential margin with the national R+1.5 removed, which is how it would vote in a tied national year. The 2026 tilt is built the same way from the U.S. House vote: every district in the state added up, minus the national House vote of D+14.2. "2024 + 2026" averages the two. For 18 states whose statewide House totals were not yet published (AL, AR, CT, DE, HI, ID, KS, MA, MD, ME, MS, NH, NM, OK, OR, SD, WV, WY) the 2026 figure is the average of the district margins. Alaska (no normal two-party race), Virginia and DC use 2024 alone. Seats one party left uncontested push a state's House figure toward the other party. "2026 + Projected 2028 Shifts" is a projection: it takes the 2026 tilt and adds two more years of each state's own trend, measured as the straight-line change in its presidential tilt across 2016, 2020 and 2024. Trends do not always continue, so treat it as one scenario.</li>
     <li>"Swing states blank" leaves unassigned every state that voted within the cutoff (5 points by default) of the 2024 national partisan shift of R+1.5 in the presidential race. With the box ticked it also blanks states that flipped from Republican in 2024 to Democrats winning by D+4 or more in their 2026 statewide races. Nebraska's and Maine's 2nd districts are always included.</li>
     <li>Custom Lean can be set from R+25 to D+25.</li>
     <li>Historical Lean moves every state by the gap between the starting year's national vote and the chosen year's: the presidential popular vote, or the House popular vote in midterms. The 2026 figure is a near-final count. For Senate and governors it rates seats by state lean alone and ignores incumbents and candidates.</li>
@@ -641,7 +641,13 @@ const H26 = {"AL":-10.0,"AR":-20.1,"AZ":10.9,"CA":39.8,"CO":23.9,"CT":27.1,"DE":
 const EST26 = ["AL", "AR", "CT", "DE", "HI", "ID", "KS", "MA", "MD", "ME", "MS", "NH", "NM", "OK", "OR", "SD", "WV", "WY"];
 const NAT26 = 14.2;
 const tiltOf = () => S.mode === "p" && S.base.p === "t26" ? "c" : S.tilt;
-function blendTilt(ab){ const a = leanMargin(ab), t = tiltOf(); return t === "a" || H26[ab] === undefined ? a : t === "c" ? H26[ab] - NAT26 : (a + H26[ab] - NAT26) / 2; }
+// A state's own drift: how its presidential tilt moved per four-year cycle across 2016, 2020 and 2024 (the straight-line trend through the three).
+function tiltAt(ab, yi){ const a = RES.states[ab][yi]; return (a[0] - a[1]) * 100 / a[2] - natMargin(yi); }
+function trend(ab){ return (tiltAt(ab, 4) - tiltAt(ab, 2)) / 2; }
+// "d" = projected 2028: the 2026 tilt plus two more years of that drift (half a cycle). States with no usable 2026 House figure start from 2024 and take a full cycle.
+function blendTilt(ab){ const a = leanMargin(ab), t = tiltOf(), h = H26[ab] === undefined ? null : H26[ab] - NAT26;
+  if (t === "d") return h === null ? a + trend(ab) : h + trend(ab) / 2;
+  return t === "a" || h === null ? a : t === "c" ? h : (a + h) / 2; }
 const stateAdj = ab => blendTilt(ab) - leanMargin(ab);
 // swing = within the cutoff of the national margin in the 2024 presidential race, or (optionally) flipped from Republican
 // in 2024 to Democrats winning by 4+ points in 2026. The two perennial swing districts always count.
@@ -769,7 +775,7 @@ function render(){
   $("tool").hidden = !hasCounty;
   $("baseDesc").textContent = m === "p" && S.base.p[0] === "h" ? "The actual result, state by state. Tap a state for every candidate's share." : leanSel >= 0 ? "Each state's built-in tilt plus the national lean from " + ENV[leanSel][0] + " (" + fmtM(ENV[leanSel][1]) + ", " + ENV[leanSel][2] + " vote)." : m === "p" ? ({n28: "Every state at its own tilt, as in a tied national year.", t26: "Every state at its 2026 tilt: its U.S. House vote compared with the national House vote (" + fmtM(NAT26) + "). Alaska and Virginia use 2024.", w28: "Swing states start blank for you to fill in.", s28: "The 2024 result, used as the 2028 starting point.", b28: "Nothing filled in."}[S.base.p] || "The actual result from that election.")
     : S.base[m] === "b" ? "Nothing filled in." : envOf(m) ? "Each seat rated by how its state leans, ignoring who is running." : m === "h" ? "Each district shaded by its 2026 margin." : m === "l" ? "The party that controls each chamber now. Tap a state to see its districts." : "Each seat stays with the party that holds it now.";
-  $("tiltDesc").textContent = S.tilt === "a" ? "How each state voted for president in 2024 compared with the nation (R+1.5)." : S.tilt === "c" ? "How each state voted for the U.S. House in 2026 compared with the national House vote (" + fmtM(NAT26) + "). The same sum as 2024, with House votes in place of presidential. Alaska and Virginia use 2024." : "Average of 2024 (president) and 2026 (U.S. House), each compared with the nation that year.";
+  $("tiltDesc").textContent = S.tilt === "a" ? "How each state voted for president in 2024 compared with the nation (R+1.5)." : S.tilt === "c" ? "How each state voted for the U.S. House in 2026 compared with the national House vote (" + fmtM(NAT26) + "). The same sum as 2024, with House votes in place of presidential. Alaska and Virginia use 2024." : S.tilt === "d" ? "A projection, not a result: each state's 2026 U.S. House tilt, moved on by two more years of its own trend. The trend is how its presidential tilt drifted across 2016, 2020 and 2024." : "Average of 2024 (president) and 2026 (U.S. House), each compared with the nation that year.";
   $("toolDesc").textContent = S.tool === "county" ? "Tap a state to open its county results." : "Tap a state to choose its rating.";
   $("chamberDesc").innerHTML = S.over ? `Open a state to see both sets of districts at once: <b class="kU">Senate in solid purple</b>, <b class="kL">House in dashed orange</b>. Tap any spot to rate either district there.` : S.ch === "u" ? "The upper chamber of each state legislature." : "The lower chamber of each state legislature. Nebraska has only one chamber.";
   $("gviewDesc").textContent = S.gfull ? "Every governorship, including those not on the 2028 ballot." : "Only the 11 governorships on the 2028 ballot.";
@@ -810,7 +816,7 @@ function render(){
       const sh = cur - base;
       $("envYear").innerHTML = (idx >= 0 ? ENV[idx][0] + " lean · nation " : Math.abs(cur) < 0.05 ? "Neutral year · nation " : "Custom · nation ") + `<b class="${cls(cur)}">${fmtM(cur)}</b>`;
       $("envShift").textContent = fmtShift(sh); $("envShift").className = cls(sh);
-      $("envHint").textContent = (tilt ? "Added to each state's built-in tilt (" + (tiltOf() === "a" ? "2024 presidential vote with the national mood removed" : tiltOf() === "c" ? "2026 U.S. House vote with the national mood removed" : "2024 presidential and 2026 U.S. House votes with each year's national mood removed, averaged") + ")" : "Shift from the " + baseYr + " presidential vote (" + fmtM(base) + ")") + (idx >= 0 ? ", using the " + ENV[idx][0] + " " + ENV[idx][2] + " popular vote." : ".");
+      $("envHint").textContent = (tilt ? "Added to each state's built-in tilt (" + (tiltOf() === "a" ? "2024 presidential vote with the national mood removed" : tiltOf() === "c" ? "2026 U.S. House vote with the national mood removed" : tiltOf() === "d" ? "2026 U.S. House tilt plus each state's projected drift to 2028" : "2024 presidential and 2026 U.S. House votes with each year's national mood removed, averaged") + ")" : "Shift from the " + baseYr + " presidential vote (" + fmtM(base) + ")") + (idx >= 0 ? ", using the " + ENV[idx][0] + " " + ENV[idx][2] + " popular vote." : ".");
     }
   }
   $("swReset").hidden = !S.sw.slice(1).some(Boolean);
@@ -1080,7 +1086,7 @@ function decode(h){
     else if (m === "p") S.base.p = PBASE.some(x => x[0] === b) ? b : "n28";
     else S.base[m] = b === "b" ? "b" : ((m === "s" || m === "g") && (/^e\d{1,2}$/.test(b) && ENV[+b.slice(1)] || /^c[0-9a-z]{1,2}$/.test(b))) ? b : "i";
     S.sw = m === "p" && sw && sw.length >= 10 ? [0,1,2,3,4].map(i => Math.max(-30, Math.min(30, parseInt(sw.substr(i * 2, 2), 36) / 10 - 30)) || 0) : [0,0,0,0,0];
-    { const t = m === "p" ? (sw || "")[10] : (sw || "")[0]; S.tilt = t === "b" || t === "c" ? t : "a"; }
+    { const t = m === "p" ? (sw || "")[10] : (sw || "")[0]; S.tilt = t === "b" || t === "c" || t === "d" ? t : "a"; }
     if (m === "g") S.gfull = (sw || "")[1] !== "r";
     if (m === "p") { const c = parseInt((sw || "")[11], 36); S.cut = c >= 2 && c <= 20 ? c : 5; S.flip = (sw || "")[12] !== "0"; }
     const ids = UNIT_CACHE[ukey(m)] || (UNIT_CACHE[ukey(m)] = units(m)), ov = {}; let k = 0;
@@ -1165,7 +1171,7 @@ function openPicker(id, e){
       if (isTilt()) { t = raw; nat = S.sw[0]; } else { t = raw - natMargin(yi); nat = natMargin(yi) + S.sw[0]; yr = RES.years[yi]; } }
     else if (RES && !lit && (S.mode === "s" || S.mode === "g") && envOf(S.mode)) { t = blendTilt(id); nat = envOf(S.mode)[1]; }
     if (t !== null && !isNaN(t)) { const side1 = t > 0.05 ? "Democratic" : "Republican", what = DIST[id] ? "district" : "state";
-      tl = `<div class="tl">__EV__${DIST[id] ? "District" : "State"} tilt <b class="${t > 0.05 ? "d" : t < -0.05 ? "r" : ""}">${fmtM(t)}</b>${yr ? " in " + yr : ""}${tip("Tilt: how this " + what + " votes compared with the whole country" + (yr ? " in " + yr : "") + ". " + (Math.abs(t) < 0.05 ? "Even means it voted the same as the nation." : fmtM(t) + " means it " + (yr ? "ran " : "runs ") + Math.abs(t).toFixed(1) + " points more " + side1 + " than the nation" + (yr ? " that year." : ", whatever kind of year it is.")) + (yr ? "" : " Based on " + (tiltOf() === "a" || (!DIST[id] && H26[id] === undefined) || DIST[id] ? "the 2024 presidential vote." : tiltOf() === "c" ? "the 2026 U.S. House vote." : "the 2024 presidential and 2026 U.S. House votes, averaged.")))}</div>`;
+      tl = `<div class="tl">__EV__${DIST[id] ? "District" : "State"} tilt <b class="${t > 0.05 ? "d" : t < -0.05 ? "r" : ""}">${fmtM(t)}</b>${yr ? " in " + yr : ""}${tip("Tilt: how this " + what + " votes compared with the whole country" + (yr ? " in " + yr : "") + ". " + (Math.abs(t) < 0.05 ? "Even means it voted the same as the nation." : fmtM(t) + " means it " + (yr ? "ran " : "runs ") + Math.abs(t).toFixed(1) + " points more " + side1 + " than the nation" + (yr ? " that year." : ", whatever kind of year it is.")) + (yr ? "" : " Based on " + (tiltOf() === "d" && !DIST[id] && H26[id] === undefined ? "the 2024 presidential vote, moved on by this state's 2016 to 2024 trend (" + fmtM(trend(id)) + " over four years). A projection." : tiltOf() === "a" || (!DIST[id] && H26[id] === undefined) || DIST[id] ? "the 2024 presidential vote." : tiltOf() === "c" ? "the 2026 U.S. House vote." : tiltOf() === "d" ? "the 2026 U.S. House vote, moved on by this state's 2016 to 2024 trend (" + fmtM(trend(id) / 2) + " over two years). A projection." : "the 2024 presidential and 2026 U.S. House votes, averaged.")))}</div>`;
       side = side.replace("__I1__", tip("The margin on this map: the " + what + " tilt (" + fmtM(t) + ") plus the national " + (yr ? "margin" : "lean you picked") + " (" + fmtM(nat) + "). Regional swing sliders are added too if you moved them.")); } }
   { const ev = S.mode === "p" && !lit ? weight(id) : 0, evt = ev ? `<span class="evn">${ev} electoral vote${ev === 1 ? "" : "s"}</span>` : "";
     tl = tl ? tl.replace("__EV__", evt ? evt + " · " : "") : evt ? `<div class="tl">${evt}</div>` : ""; }
@@ -1198,7 +1204,7 @@ $("base").addEventListener("change", e => { if (prevBase && prevBase.split(":")[
 const stepCut = d => { S.cut = Math.max(2, Math.min(20, S.cut + d)); render(); };
 $("cutDown").addEventListener("click", () => stepCut(-1)); $("cutUp").addEventListener("click", () => stepCut(1));
 $("flip26").addEventListener("change", e => { S.flip = e.target.checked; render(); });
-$("tiltSrc").addEventListener("change", e => { S.tilt = ["b", "c"].includes(e.target.value) ? e.target.value : "a"; render(); });
+$("tiltSrc").addEventListener("change", e => { S.tilt = ["b", "c", "d"].includes(e.target.value) ? e.target.value : "a"; render(); });
 $("tool").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.tool = b.dataset.tool; S.zoom = null; render(); $("info").textContent = helpText(); });
 $("gview").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.gfull = b.dataset.g === "1"; closePicker(); render(); });
 $("chamber").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
