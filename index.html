@@ -1376,7 +1376,6 @@ async function mapImage(){
 $("saveImg").addEventListener("click", async () => {
   const hint = $("shareHint"); hint.textContent = "Making the image…";
   try { const blob = await mapImage(), name = "mapto270-" + $("scTitle").textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) + ".png", file = new File([blob], name, {type: "image/png"});
-    if (matchMedia("(pointer:coarse)").matches && navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file]}); hint.textContent = "Image ready."; return; } catch (e) { if (e && e.name === "AbortError") { hint.textContent = "Share cancelled."; return; } } }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     hint.textContent = "Image saved to your downloads: " + name;
   } catch (e) { hint.textContent = "Could not make the image in this browser. A screenshot will work instead."; }
