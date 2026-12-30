@@ -108,7 +108,8 @@ h1 b{color:var(--accent);font-weight:800}
 </style>
 <section class="tally" aria-live="polite">
   <div class="title" id="scTitle"></div>
-  <div class="nums">
+  <div class="cands" id="cands" hidden></div>
+  <div class="nums" id="nums">
     <div class="side d"><span class="lab" id="labD">Democrats</span><span class="n" id="nD">0</span></div>
     <div class="mid" id="mid"></div>
     <div class="side r"><span class="lab" id="labR">Republicans</span><span class="n" id="nR">0</span></div>
@@ -147,6 +148,7 @@ select.ctl{font-weight:600;max-width:100%}
 :root{--o1:#2f9e6e;--o2:#d9892b;--o3:#8a63d2;--o4:#7b8494}
 #map .r11{fill:var(--o1)}#map .r12{fill:var(--o2)}#map .r13{fill:var(--o3)}#map .r14{fill:var(--o4)} #map path.al{cursor:default}
 .chips .r11{background:var(--o1)}.chips .r12{background:var(--o2)}.chips .r13{background:var(--o3)}.chips .r14{background:var(--o4)}
+.cands{display:grid;gap:10px 18px;margin-top:6px}.cands .cd{min-width:0;display:flex;flex-direction:column}.cands .cn{font-size:15px;font-weight:800;color:var(--ink);line-height:1.2}.cands .cp{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);line-height:1.3}.cands .ce{font-size:34px;font-weight:800;font-stretch:80%;line-height:1;margin-top:2px}.nums.multi{display:block;text-align:center;margin-top:8px}.nums.multi .side{display:none}.tally .nums.multi .mid{display:block;width:100%;max-width:none;text-align:center;margin:0;padding:0}.tally .nums.multi .mid .need{display:block;text-align:center}@media (max-width:620px){.cands{grid-template-columns:repeat(2,minmax(0,1fr))!important}.cands .ce{font-size:28px}}
 .histkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mute);margin-top:10px;line-height:1.35} .histkey .k{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:700} .histkey .k i{width:11px;height:11px;border-radius:3px;display:inline-block} .histkey .nt{flex-basis:100%}
 #picker .hist .hc{display:flex;justify-content:space-between;gap:8px} #picker .hist .hc b.o1{color:var(--o1)} #picker .hist .hc b.o2{color:var(--o2)} #picker .hist .hc b.o3{color:var(--o3)} #picker .hist .hc b.o4{color:var(--o4)} #picker .hist .hc span{white-space:nowrap;font-weight:700}
 .c5{background:var(--r3)}.c8{background:var(--d4)}.c9{background:var(--r4)}.c6{background:var(--r2)}.c7{background:var(--r1)}.c0{background:var(--none)}
@@ -480,9 +482,21 @@ function tallyHist(H){
   S.imgL = L ? L[0].toUpperCase() + " · " + L[1].toUpperCase() : ""; S.imgR = Rr ? Rr[0].toUpperCase() + " · " + Rr[1].toUpperCase() : "NO MAJOR OPPONENT";
   S.tipText = ""; S.needText = (Math.floor(tot / 2) + 1) + " Electoral Votes Needed to Win";
   $("mid").innerHTML = (open ? `${open} not cast or open<br>` : "") + `<span class="need">${S.needText}</span>`;
-  const parts = [["c1", seg[1]], ["c2", seg[2]], ["c3", seg[3]], ["c8", seg[8]], ["c11", seg[11]], ["c12", seg[12]], ["c13", seg[13]], ["c14", seg[14]], ["c4", seg[4]], ["c0", seg[0]], ["c9", seg[9]], ["c5", seg[5]], ["c6", seg[6]], ["c7", seg[7]]];
+  const grp = [];
+  if (dC.length) grp.push({k: "d", c: dC, n: D, col: "var(--d1)", cls: ["c1", "c2", "c3", "c8"], sg: [1, 2, 3, 8]});
+  for (const c of (lead ? [lead] : []).concat(oC)) { const o = +c[2][1]; grp.push({k: "o" + o, c: [c], n: seg[10 + o] + (c === lead ? D : 0), col: "var(--o" + o + ")", cls: ["c1" + o], sg: [10 + o]}); }
+  if (rC.length) grp.push({k: "r", c: rC, n: R, col: "var(--r1)", cls: ["c7", "c6", "c5", "c9"], sg: [7, 6, 5, 9]});
+  const shown = grp.filter(g => g.n > 0 || g.c.some(c => c[3] > 0)).sort((a, b) => b.n - a.n), multi = shown.length > 2;
+  $("cands").hidden = !multi; $("nums").classList.toggle("multi", multi);
+  let parts;
+  if (multi) {
+    $("cands").style.gridTemplateColumns = "repeat(" + Math.min(shown.length, 5) + ",minmax(0,1fr))";
+    $("cands").innerHTML = shown.map(g => `<div class="cd"><span class="cn">${hName(g.c[0][0])}</span><span class="cp">${g.c[0][1]}${g.c.length > 1 ? " · " + g.c.length + " candidates" : ""}</span><span class="ce" style="color:${g.col}">${g.n}</span></div>`).join("");
+    parts = []; for (const g of shown) g.sg.forEach((x, n) => parts.push([g.cls[n], seg[x]]));
+    parts.push(["c4", seg[4]], ["c0", seg[0]]);
+  } else parts = [["c1", seg[1]], ["c2", seg[2]], ["c3", seg[3]], ["c8", seg[8]], ["c11", seg[11]], ["c12", seg[12]], ["c13", seg[13]], ["c14", seg[14]], ["c4", seg[4]], ["c0", seg[0]], ["c9", seg[9]], ["c5", seg[5]], ["c6", seg[6]], ["c7", seg[7]]];
   $("bar").innerHTML = parts.filter(p => p[1]).map(p => `<i class="${p[0]}" style="width:${p[1] * 100 / tot}%"></i>`).join("");
-  const key = oC.filter(c => c[3] > 0).map(c => `<span class="k"><i class="c1${c[2][1]}"></i>${c[0]} (${c[1]}) ${seg[10 + +c[2][1]]}</span>`)
+  const key = (multi ? [] : oC.filter(c => c[3] > 0).map(c => `<span class="k"><i class="c1${c[2][1]}"></i>${c[0]} (${c[1]}) ${seg[10 + +c[2][1]]}</span>`))
     .concat(rC.length > 1 ? [`<span>${rC.map(c => c[0] + " " + c[3]).join(", ")}</span>`] : []);
   const pre = +yr < 1856 && rC.length ? "Red is the main opposition to the Democratic line in that era (" + [...new Set(rC.map(c => c[1]))].join(", ") + "). " : "";
   $("histKey").innerHTML = key.join("") + `<span class="nt">${pre}Shading follows the winner's margin in each state. A flat colour means electors were chosen without a recorded popular vote. Grey states cast no electoral votes that year.</span>`;
@@ -752,7 +766,7 @@ function render(){
   tally(); syncHash(); drawSaved();
 }
 function tally(){
-  { const H = histNow(); if (H) return tallyHist(H); $("histKey").hidden = true; $("nD").style.color = ""; S.imgL = S.imgR = ""; }
+  { const H = histNow(); if (H) return tallyHist(H); $("histKey").hidden = true; $("cands").hidden = true; $("nums").classList.remove("multi"); $("nD").style.color = ""; S.imgL = S.imgR = ""; }
   const m = S.mode, lg = legNow(), ids = lg ? lg.list.map(x => x.id) : m === "l" ? units("l").filter(i => i[0] === S.ch) : units(m);
   const seg = [0,0,0,0,0,0,0,0,0,0]; ids.forEach(id => seg[val(id)] += weight(id));
   const hold = m === "s" ? [40,25] : m === "g" && !S.gfull ? [27,12] : [0,0];
