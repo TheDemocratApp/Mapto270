@@ -1222,6 +1222,7 @@ function applyEnv(i){ if (!RES || !ENV[i]) return; const env = ENV[i]; S.envIdx 
   else S.base[S.mode] = "e" + i;
   render(); }
 function applyLean(v){ if (!RES || v === null || isNaN(v)) return; v = Math.max(-25, Math.min(25, Math.round(v * 10) / 10));
+  if (Object.keys(S.ov[S.mode]).length) { S.ov[S.mode] = {}; closePicker(); }   // moving the lean starts every state from its default again: your own picks are cleared
   if (S.mode === "p") S.sw[0] = Math.max(-30, Math.min(30, Math.round((v - baseNat()) * 10) / 10));
   else S.base[S.mode] = "c" + encLean(v);
   render(); }
