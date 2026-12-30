@@ -206,6 +206,10 @@ select.ctl{font-weight:600;max-width:100%}
 #picker .pr button.c0{border-color:var(--line)}
 :root[data-theme="dark"] #picker .pr button.c0{color:#eef0f5}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #picker .pr button.c0{color:#eef0f5}}
+#picker .ph,#picker .tl{position:relative}
+#picker .ph .i,#picker .tl .i{width:17px;height:17px;border-radius:50%;border:1px solid var(--mute);background:none;color:var(--mute);font:italic 700 11px/15px Georgia,serif;padding:0;margin-left:6px;cursor:help;vertical-align:1px}
+#picker .i:hover,#picker .i:focus{color:var(--ink);border-color:var(--ink);outline:none}
+#picker .i:hover::after,#picker .i:focus::after{content:attr(data-tip);position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:500 12.5px/1.4 var(--font);text-align:left;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:default;white-space:normal}
 #picker .tl{font-size:12.5px;font-weight:600;color:var(--mute);margin-top:-4px} #picker .tl b{font-weight:800} #picker .tl b.d{color:var(--d2)} #picker .tl b.r{color:var(--r2)}
 #picker .ph .pm{margin-left:6px;font-weight:800} #picker .ph .pm.d{color:var(--d2)} #picker .ph .pm.r{color:var(--r2)}
 #picker .hist{font-size:12.5px;line-height:1.4;border-bottom:1px solid var(--line);padding-bottom:6px}
@@ -842,6 +846,7 @@ function markPicked(){   // outline whatever the rating panel is pointing at
   const st = S.mode === "l" ? pickId.slice(1) : pickId, sel = S.mode === "h" ? `#gD [data-d="${pickId}"]` : `#gS [data-st="${st}"], #chips [data-u="${pickId}"]`;
   document.querySelectorAll(sel).forEach(e => { e.classList.add("picked"); if (e.parentNode.id === "gD" || e.parentNode.id === "gS") e.parentNode.appendChild(e); });
 }
+const tip = t => `<button type="button" class="i" aria-label="${t}" data-tip="${t}">i</button>`;
 function openPicker(id, e){
   pickId = id; const mine = S.ov[S.mode][id] || 0, cur = val(id), el = $("picker"), box = el.parentElement.getBoundingClientRect();
   const btn = (v, lbl) => `<button data-v="${v}" class="c${v}${[0,3,4,5,8,9].includes(v) ? " lt" : ""}" aria-pressed="${v === cur}">${lbl}</button>`;
@@ -857,10 +862,13 @@ function openPicker(id, e){
       ? lit.members.map(x => `<b class="${x[1] === "D" ? "d" : x[1] === "R" ? "r" : ""}">${x[0]} (${x[1]})</b>`).join(", ") : "none listed") +
       `<small>From the Open States roster, Dec 29, 2026. Election results by district are not loaded yet.</small></div>`;
   let side = "";
-  if (S.mode !== "h") { const pm = unitMargin(id); if (pm !== null) side = ` <b class="pm ${pm > 0.05 ? "d" : pm < -0.05 ? "r" : ""}">${fmtM(pm)}</b>`; }
+  if (S.mode !== "h") { const pm = unitMargin(id); if (pm !== null) side = ` <b class="pm ${pm > 0.05 ? "d" : pm < -0.05 ? "r" : ""}">${fmtM(pm)}</b>__I1__`; }
   let tl = "";
   if (RES && !lit && ((S.mode === "p" && isTilt() && !DIST[id]) || ((S.mode === "s" || S.mode === "g") && envOf(S.mode)))) { const t = blendTilt(id);
-    if (t !== null && !isNaN(t)) tl = `<div class="tl">State tilt <b class="${t > 0.05 ? "d" : t < -0.05 ? "r" : ""}">${fmtM(t)}</b></div>`; }
+    if (t !== null && !isNaN(t)) { const nat = S.mode === "p" ? baseNat() + S.sw[0] : envOf(S.mode)[1], side1 = t > 0.05 ? "Democratic" : "Republican";
+      tl = `<div class="tl">State tilt <b class="${t > 0.05 ? "d" : t < -0.05 ? "r" : ""}">${fmtM(t)}</b>${tip("State tilt: how this state votes compared with the whole country. " + (Math.abs(t) < 0.05 ? "Even means it votes the same as the nation." : fmtM(t) + " means it runs " + Math.abs(t).toFixed(1) + " points more " + side1 + " than the nation, whatever kind of year it is."))}</div>`;
+      side = side.replace("__I1__", tip("The margin on this map: the state tilt (" + fmtM(t) + ") plus the national lean you picked (" + fmtM(nat) + "). Regional swing sliders are added too if you moved them.")); } }
+  side = side.replace("__I1__", tip("The winning margin this map shows here. D+ means Democrats ahead by that many points, R+ means Republicans."));
   el.innerHTML = `<div class="ph"><span>${nm}${side}</span><button data-x="1" aria-label="Close">×</button></div>` + tl + hist +
     `<div class="pr">${btn(1,"Safe")}${btn(2,"Likely")}${btn(3,"Lean")}${btn(8,"Tilt")}</div>` +
     `<div class="pr three">${btn(4,"Toss-up")}${btn(0,"No pick")}<button data-v="-1" class="dflt">Default</button></div>` +
@@ -873,7 +881,7 @@ function openPicker(id, e){
   if (el.getBoundingClientRect().bottom > innerHeight) el.scrollIntoView({block: "nearest", behavior: "smooth"});
   $("info").textContent = describe(id);
 }
-$("picker").addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button"); if (!b || !pickId) return; if (b.dataset.x) return closePicker(); setRating(pickId, +b.dataset.v); });
+$("picker").addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button"); if (!b || !pickId) return; if (b.classList.contains("i")) return; if (b.dataset.x) return closePicker(); setRating(pickId, +b.dataset.v); });
 document.addEventListener("click", e => { if (pickId && !e.target.closest("#picker, [data-st], [data-u], [data-d], [data-x]")) closePicker(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closePicker(); });
 $("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S.mode = b.dataset.mode; S.zoom = null; $("info").textContent = helpText(); render(); });
