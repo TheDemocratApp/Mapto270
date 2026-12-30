@@ -65,7 +65,8 @@ h1.logo{display:inline-flex;flex-direction:column;align-items:center;gap:5px;lin
 h1.logo svg{width:88px;height:56px;flex:none}
 h1.logo .wm{display:flex;flex-direction:column;gap:4px} h1.logo .nm{font-size:27px;white-space:nowrap} h1.logo i{font-style:normal}
 h1.logo .m{color:var(--lg-b)} h1.logo .t{color:var(--lg-ink)} h1.logo .n{color:var(--lg-r)}
-h1.logo .sl{display:flex;align-items:center;height:11px} h1.logo .sl i{height:3px;background:#2f66c8;flex:52 1 0;border-radius:2px 0 0 2px} h1.logo .sl i:last-child{background:#c8303c;flex:48 1 0;border-radius:0 2px 2px 0}
+h1.logo .sl{display:flex;align-items:center;height:11px;position:relative;cursor:ew-resize;touch-action:none}
+h1.logo .sl::before{content:"";position:absolute;left:-6px;right:-6px;top:-9px;bottom:-9px} h1.logo .sl i{height:3px;background:#2f66c8;flex:52 1 0;border-radius:2px 0 0 2px} h1.logo .sl i:last-child{background:#c8303c;flex:48 1 0;border-radius:0 2px 2px 0}
 h1.logo .sl b{width:3px;height:11px;border-radius:0;background:var(--lg-ink);flex:none}
 h1{font-size:26px;font-weight:800;font-stretch:80%;letter-spacing:-.01em;margin:0;text-wrap:balance}
 h1 b{color:var(--accent);font-weight:800}
@@ -1371,6 +1372,20 @@ paintRanges();
 
 // Regional swings back to zero; the national figure is left alone
 $("swReset").addEventListener("click", () => { for (let i = 1; i < 5; i++) S.sw[i] = 0; render(); });
+
+// The logo's slider works: drag the handle and the logo map's blue/red split moves with it. Double-tap puts it back. It changes nothing else.
+{ const sl = document.querySelector("h1.logo .sl"), L = document.querySelector("#lgL rect"), R = document.querySelector("#lgR rect"), a = sl.firstElementChild, b = sl.lastElementChild, HOME = 0.52;
+  const set = f => { f = Math.min(1, Math.max(0, f)); const x = 2 + f * 104;
+    L.setAttribute("width", (x + 4).toFixed(2)); R.setAttribute("x", x.toFixed(2)); R.setAttribute("width", (110 - x).toFixed(2));
+    a.style.flex = (f * 100).toFixed(2) + " 1 0"; b.style.flex = ((1 - f) * 100).toFixed(2) + " 1 0"; sl.setAttribute("aria-valuenow", Math.round(f * 100)); };
+  const at = e => { const r = sl.getBoundingClientRect(); set((e.clientX - r.left) / r.width); };
+  let drag = false, last = 0;
+  sl.addEventListener("pointerdown", e => { const now = Date.now(); if (now - last < 320) { set(HOME); last = 0; return; } last = now; drag = true; sl.setPointerCapture(e.pointerId); at(e); e.preventDefault(); });
+  sl.addEventListener("pointermove", e => { if (drag) at(e); });
+  for (const ev of ["pointerup", "pointercancel"]) sl.addEventListener(ev, () => { drag = false; });
+  sl.setAttribute("role", "slider"); sl.setAttribute("aria-label", "Logo colour split"); sl.setAttribute("aria-valuemin", 0); sl.setAttribute("aria-valuemax", 100); sl.tabIndex = 0;
+  sl.addEventListener("keydown", e => { const f = +sl.getAttribute("aria-valuenow") / 100; if (e.key === "ArrowLeft") set(f - 0.02); else if (e.key === "ArrowRight") set(f + 0.02); else if (e.key === "Home" || e.key === "Escape") set(HOME); else return; e.preventDefault(); });
+  set(HOME); }
 </script>
 </body>
 </html>
