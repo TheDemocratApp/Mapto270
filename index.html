@@ -382,6 +382,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
 input[type=range]::-moz-range-thumb{width:16px;height:24px;border:0;border-radius:0;background:linear-gradient(var(--lg-ink),var(--lg-ink)) center/4px 100% no-repeat}
 input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 #leanText{width:96px;flex:none;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;font-weight:800;text-align:center}
+@media (max-width:620px){#leanText{width:74px;padding:8px 4px}}
 #leanText.bad{border-color:var(--r1)}
 .ticks{display:grid;grid-template-columns:repeat(14,1fr);gap:0;margin:0 calc(8px - (100% - 16px) / 26)}
 #envScale{display:block;width:100%;margin-left:0;margin-right:0;box-sizing:border-box}
@@ -1154,12 +1155,13 @@ function leanMarks(){
   const groups = [];
   for (const it of items) { const g = groups[groups.length - 1]; if (g && g.items.length < 2 && it.x - g.items[g.items.length - 1].x < 22) g.items.push(it); else groups.push({items: [it]}); }
   for (const g of groups) { g.cx = (g.items[0].x + g.items[g.items.length - 1].x) / 2; g.w = g.items.length * 17 + (g.items.length - 1) * 5; g.y = Math.max(...g.items.map(i => +i.y)); }
-  const shown = [];
-  for (const g of [...groups].sort((a, b) => b.y - a.y)) if (shown.every(o => Math.abs(o.cx - g.cx) >= (o.w + g.w) / 2 + 2)) { g.lab = true; shown.push(g); }
+  // a label that would collide on the first row goes on a row above it, so no year is ever dropped
+  const rows = [];
+  for (const g of [...groups].sort((a, b) => b.y - a.y)) { let r = 0; while (rows[r] && !rows[r].every(o => Math.abs(o.cx - g.cx) >= (o.w + g.w) / 2 + 2)) r++; (rows[r] = rows[r] || []).push(g); g.row = r; g.lab = true; }
   const btn = (it, txt, cls) => `<button type="button" data-env="${it.i}" class="${cls} ${it.v > 0 ? "d" : "r"}${Math.abs(cur - it.v) < 0.06 ? " on" : ""}" title="${it.y}: ${fmtM(it.v)}" aria-label="${it.y} lean, ${fmtM(it.v)}"`;
-  box.style.height = "25px";
+  box.style.height = (25 + 14 * (rows.length - 1)) + "px";
   box.innerHTML = items.map(it => btn(it, "", "tk") + ` style="left:${it.x.toFixed(1)}px"><i></i></button>`).join("") +
-    groups.filter(g => g.lab).map(g => `<span class="lb" style="left:${g.cx.toFixed(1)}px">` + g.items.map(it => btn(it, "", "yr") + `>&rsquo;${it.y.slice(2)}</button>`).join("<em></em>") + `</span>`).join("");
+    groups.filter(g => g.lab).map(g => `<span class="lb" style="left:${g.cx.toFixed(1)}px;bottom:${10 + 14 * g.row}px">` + g.items.map(it => btn(it, "", "yr") + `>&rsquo;${it.y.slice(2)}</button>`).join("<em></em>") + `</span>`).join("");
 }
 addEventListener("resize", leanMarks);
 function applyEnv(i){ if (!RES || !ENV[i]) return; const env = ENV[i]; S.envIdx = i;
