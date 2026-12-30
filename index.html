@@ -310,7 +310,8 @@ select.ctl{font-weight:600;max-width:100%}
 .swingnote{font-size:13px;padding:8px 6px 2px;color:var(--mute)} .swingnote b{color:var(--ink)} .swingnote a,.notes a,.credits a{color:var(--accent);font-weight:700}
 .credits{color:var(--mute);font-size:12px;max-width:70ch;border-top:1px solid var(--line);padding-top:10px}
 /* The rating panel sits off the map: under it on most screens, in the left margin on wide ones. */
-.maprow > #picker{max-width:none;margin:8px 4px 6px}
+.maprow{position:relative}
+.maprow > #picker{position:absolute;left:4px;right:4px;z-index:6;max-width:none;margin:6px 0 0;box-shadow:0 10px 28px rgba(0,0,0,.45)}
 #picker{max-width:380px;margin:8px 4px 2px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
 #picker[hidden]{display:none}
 @media (min-width:1500px){#picker{position:absolute;right:calc(100% + 12px);top:0;width:250px;margin:0;background:var(--panel)}
