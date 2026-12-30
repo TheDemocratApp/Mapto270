@@ -179,6 +179,8 @@ h1 b{color:var(--accent);font-weight:800}
 /* Very narrow screens (small phones, a folded phone's cover screen): nothing shares a row, so no text is cut off */
 @media (max-width:350px){
   #topCtl > .fld:has(#base), #topCtl > .fld:has(#tiltSrc), #topCtl > .fld:has(#tool){flex:0 0 100%}
+  .setin > .fld{width:100%}
+  .setin > .fld .ctl{width:100%}
   .setbtn{flex:0 0 100%}
   .toplean{grid-template-columns:54px minmax(0,1fr) 54px}
   .savedrow{grid-template-columns:1fr 1fr}
@@ -1410,12 +1412,17 @@ paintRanges();
   mq.addEventListener("change", place); place(); }
 
 // Phones: "Which states start blank?" lives inside a collapsible Additional Settings section above the map, shown only on views that have it
-{ const mq = matchMedia("(max-width:620px)"), btn = $("setBtn"), inn = $("setIn"), top = $("topCtl"), cut = $("cutRow");
+{ const mq = matchMedia("(max-width:620px)"), mqN = matchMedia("(max-width:350px)"), btn = $("setBtn"), inn = $("setIn"), top = $("topCtl"), cut = $("cutRow");
+  const tilt = $("tiltSrc").closest(".fld"), tiltNext = tilt.nextElementSibling;
   const place = () => { if (mq.matches) { if (cut.parentNode !== inn) inn.appendChild(cut); }
-    else if (cut.parentNode === inn) top.parentNode.insertBefore(cut, top.nextSibling); };
-  const sync = () => { btn.hidden = cut.hidden; inn.hidden = cut.hidden || btn.getAttribute("aria-expanded") !== "true"; };
+    else if (cut.parentNode === inn) top.parentNode.insertBefore(cut, top.nextSibling);
+    // on screens too narrow for the tilt menu to sit beside Starting map, it moves into Additional Settings instead of taking its own row
+    if (mqN.matches) { if (tilt.parentNode !== inn) inn.insertBefore(tilt, inn.firstChild); }
+    else if (tilt.parentNode === inn) top.insertBefore(tilt, tiltNext);
+    sync(); };
+  const sync = () => { const tiltIn = tilt.parentNode === inn && !$("tiltSrc").hidden, none = cut.hidden && !tiltIn; btn.hidden = none; inn.hidden = none || btn.getAttribute("aria-expanded") !== "true"; };
   btn.addEventListener("click", () => { btn.setAttribute("aria-expanded", btn.getAttribute("aria-expanded") !== "true"); sync(); });
-  mq.addEventListener("change", place); place();
+  mq.addEventListener("change", place); mqN.addEventListener("change", place); place();
   const r1 = render; render = function(){ const out = r1.apply(this, arguments); sync(); return out; }; sync(); }
 
 // Regional swings back to zero; the national figure is left alone
