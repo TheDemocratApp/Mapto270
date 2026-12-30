@@ -415,11 +415,10 @@ select.ctl{font-weight:600;max-width:100%}
 .ownrow{display:flex;gap:10px;align-items:center}
 .leanmarks{position:relative;margin-bottom:-14px;pointer-events:none}
 @media (max-width:420px){.leanmarks{margin-bottom:-7px}}
-.leanmarks button.yr{position:absolute;bottom:0;width:9px;transform:translateX(-50%);border:0;background:none;padding:0;cursor:pointer;pointer-events:auto;color:var(--mute);display:flex;flex-direction:column;align-items:center}
-.leanmarks button.yr span{flex:none;writing-mode:vertical-rl;transform:rotate(180deg);font-size:10.5px;font-weight:700;line-height:9px;height:29px;letter-spacing:.02em;white-space:nowrap;background:var(--panel)}
-.leanmarks button.yr u{flex:1;width:1px;margin:1px 0;text-decoration:none;opacity:.6}
+.leanmarks button.yr{position:absolute;top:0;bottom:0;width:9px;transform:translateX(-50%);border:0;background:none;padding:0;cursor:pointer;pointer-events:auto;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}
+.leanmarks button.yr span{position:relative;flex:none;writing-mode:vertical-rl;transform:rotate(180deg);font-size:10.5px;font-weight:700;line-height:9px;height:29px;letter-spacing:.02em;white-space:nowrap}
 .leanmarks button.yr i{display:block;flex:none;width:3px;height:9px;border-radius:0}
-.leanmarks button.d i,.leanmarks button.d u{background:var(--d2)}.leanmarks button.r i,.leanmarks button.r u{background:var(--r2)}
+.leanmarks button.d i{background:var(--d2)}.leanmarks button.r i{background:var(--r2)}
 .leanmarks button:hover,.leanmarks button.on{color:var(--ink)}
 .leanmarks button.yr.on span{font-weight:800}
 .ownrow input[type=range]{flex:1;min-width:0}
@@ -1206,15 +1205,18 @@ function leanMarks(){
   const box = $("leanMarks"), rg = $("leanRange"); if (!box || !rg || !rg.offsetWidth) return;
   const bw = box.getBoundingClientRect(), rw = rg.getBoundingClientRect(), th = 16, min = +rg.min, max = +rg.max, cur = +rg.value;
   const items = ENV.map((e, i) => ({i, y: e[0], v: e[1]})).filter(e => e.y % 4 === 0 || e.y === "2026").sort((a, b) => a.v - b.v);
-  // Every year sits above the bar: a solid tick exactly where it falls and a sideways label straight above it. A year too close to
-  // its neighbour for both labels to sit side by side goes one step higher on a straight stem. Nothing slants and nothing goes below.
-  const W = 8.6, last = []; let tiers = 1;
-  for (const it of items) { it.x = Math.round(rw.left - bw.left + th / 2 + (it.v - min) / (max - min) * (rw.width - th));
-    let t = 0; while (last[t] !== undefined && it.x - last[t] < W) t++; it.tier = t; last[t] = it.x; tiers = Math.max(tiers, t + 1); }
-  const LBL = 29, TK = 9, STEP = LBL + 3, H = TK + 2 + LBL + STEP * (tiers - 1), on = it => Math.abs(cur - it.v) < 0.06;
+  // One row, all above the bar, no lines. Each sideways label rests on its own tick. Where two ticks are too close for both labels to sit
+  // centred, the left one slides left until its edge is on its tick and the right one slides right until its edge is on its tick.
+  const W = 8.8;
+  for (const it of items) { it.x = Math.round(rw.left - bw.left + th / 2 + (it.v - min) / (max - min) * (rw.width - th)); it.c = it.x; }
+  for (let n = 0; n < 300; n++) { let moved = false;
+    for (let k = 0; k < items.length - 1; k++) { const a = items[k], b = items[k + 1], d = W - (b.c - a.c); if (d > 0.01) { a.c -= d / 2; b.c += d / 2; moved = true; } }
+    for (const it of items) it.c = Math.min(it.x + W / 2, Math.max(it.x - W / 2, it.c));   // the label never leaves its tick
+    if (!moved) break; }
+  const LBL = 29, TK = 9, H = TK + 2 + LBL, on = it => Math.abs(cur - it.v) < 0.06;
   const attrs = (it, cls) => `type="button" data-env="${it.i}" class="${cls} ${it.v > 0 ? "d" : "r"}${on(it) ? " on" : ""}" title="${it.y}: ${fmtM(it.v)}" aria-label="${it.y} lean, ${fmtM(it.v)}"`;
   box.style.height = H + "px";
-  box.innerHTML = [...items].sort((a, b) => b.tier - a.tier).map(it => `<button ${attrs(it, "yr")} style="left:${it.x}px;height:${TK + 2 + LBL + STEP * it.tier}px"><span>${it.y}</span><u></u><i></i></button>`).join("");
+  box.innerHTML = items.map(it => `<button ${attrs(it, "yr")} style="left:${it.x}px"><span style="left:${(it.c - it.x).toFixed(1)}px">${it.y}</span><i></i></button>`).join("");
   const old = $("leanMarksB"); if (old) old.remove();
 }
 addEventListener("resize", leanMarks);
