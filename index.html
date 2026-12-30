@@ -446,7 +446,7 @@ const EV = {
   g: parseEV("AL9 AK3 AZ6 AR6 CA45 CO7 CT8 DE3 DC3 FL17 GA12 HI4 ID4 IL26 IN13 IA8 KS7 KY9 LA10 ME4 MD10 MA14 MI21 MN10 MS7 MO12 MT4 NE5 NV3 NH4 NJ17 NM4 NY41 NC13 ND3 OH25 OK8 OR6 PA27 RI4 SC8 SD4 TN10 TX26 UT4 VT3 VA12 WA9 WV6 WI11 WY3")    // 1970 census: 1976, 1980
 };
 // presidential starting points: [code, label, results-year index or -1, EV table]
-const PBASE = [["n28","2028, each state's built-in tilt",4,"c"],["w28","2028, swing states blank",4,"c"],["s28","2028, starting from 2024 results",4,"c"],["b28","2028, blank map",-1,"c"],["y24","2024 result",4,"c"],["y20","2020 result",3,"b"],["y16","2016 result",2,"b"],["y12","2012 result",1,"b"],["y08","2008 result",0,"a"],
+const PBASE = [["w28","2028, swing states blank",4,"c"],["n28","2028, each state's built-in tilt",4,"c"],["s28","2028, starting from 2024 results",4,"c"],["b28","2028, blank map",-1,"c"],["y24","2024 result",4,"c"],["y20","2020 result",3,"b"],["y16","2016 result",2,"b"],["y12","2012 result",1,"b"],["y08","2008 result",0,"a"],
   ["y04","2004 result",5,"a"],["y00","2000 result",6,"e"],["y96","1996 result",7,"e"],["y92","1992 result",8,"e"],["y88","1988 result",9,"f"],["y84","1984 result",10,"f"],["y80","1980 result",11,"g"],["y76","1976 result",12,"g"]];
 // Major-party nominees by election year: [Democrat first name, last name, Republican first name, last name]
 const CAND = {2024:["Kamala","Harris","Donald","Trump"], 2020:["Joe","Biden","Donald","Trump"], 2016:["Hillary","Clinton","Donald","Trump"], 2012:["Barack","Obama","Mitt","Romney"], 2008:["Barack","Obama","John","McCain"],
@@ -536,7 +536,7 @@ for (const k in GOV) GOVALL[k] = [GOV[k][0], GOV[k][1], 2028];
 const MODES = {p:"President", s:"Senate", g:"Governors", h:"House", l:"Legislatures"};
 
 // ---------- state ----------
-const S = {mode:"p", base:{p:"n28", s:"i", g:"i", h:"i", l:"i"}, ch:"u", sw:[0,0,0,0,0], tilt:"a", cut:5, flip:true, gfull:true, tool:"paint", brush:1, zoom:null, selCounty:null,
+const S = {mode:"p", base:{p:"w28", s:"i", g:"i", h:"i", l:"i"}, ch:"u", sw:[0,0,0,0,0], tilt:"a", cut:5, flip:true, gfull:true, tool:"paint", brush:1, zoom:null, selCounty:null,
            ov:{p:{}, s:{}, g:{}, h:{}, l:{}}};
 let RES = null, GEO = null, HD = null, DGEO = null, PROJ = null, path = d3.geoPath();
 const $ = id => document.getElementById(id);
