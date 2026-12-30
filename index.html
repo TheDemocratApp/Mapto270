@@ -130,35 +130,34 @@ h1 b{color:var(--accent);font-weight:800}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #topCtl{align-items:flex-start;gap:10px 12px}
 /* Phones: tally, the two menus side by side, a collapsed Settings box, then the map; saved maps, lean chart and sliders follow */
-.setbox{display:none}
+.setbtn{display:none}
+.setin:empty{display:none}
 @media (max-width:620px){
   .wrap{flex-direction:row;flex-wrap:wrap}
   .wrap > *{flex:0 0 100%;min-width:0}
   .wrap > .pubstrip{flex:0 0 100vw}
   #topCtl{display:contents}
-  #topCtl > .fld{order:5;flex:0 0 100%;min-width:0}
+  #topCtl > .fld{flex:0 0 100%;min-width:0}
   #topCtl > .fld[hidden]{display:none}
-  #topCtl > .fld:has(#base), #topCtl > .fld:has(#tiltSrc){order:1;flex:1 1 calc(50% - 6px)}
+  #topCtl > .fld:has(#base){order:1;flex:1 1 calc((100% - 12px) * .62)}
+  #topCtl > .fld:has(#tiltSrc){order:1;flex:0 0 calc((100% - 12px) * .38)}
   #topCtl > .fld:has(#base) .ctl, #topCtl > .fld:has(#tiltSrc) .ctl{width:100%;min-width:0;text-overflow:ellipsis}
   #topCtl > .fld:has(#base) > small, #topCtl > .fld:has(#tiltSrc) > small{display:none}
-  #topCtl > .fld:has(#gview), #topCtl > .fld:has(#chamber), #topCtl > .fld:has(#tool){order:2}
+  #topCtl > .fld:has(#gview), #topCtl > .fld:has(#chamber){order:2}
+  #topCtl > .fld:has(#tool){order:2;flex:0 0 calc((100% - 12px) * .62)}
   #topCtl > .fld:has(#tool) .seg{display:flex;width:100%}
   #topCtl > .fld:has(#tool) > small, #topCtl > .fld:has(#tool) > .lbl{display:none}
-  #topCtl > .fld:has(#tool) .seg button{flex:1}
-  .setbox{order:3;display:block;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0}
-  .setbox[hidden]{display:none}
-  .setbox > summary{list-style:none;display:flex;align-items:baseline;justify-content:space-between;padding:12px 14px;font-weight:800;font-size:15px;cursor:pointer}
-  .setbox > summary::-webkit-details-marker{display:none}
-  .setbox > summary em{font-style:normal;font-weight:700;font-size:12.5px;color:var(--accent)}
-  .setbox > summary em::before{content:"Show"}
-  .setbox[open] > summary em::before{content:"Hide"}
-  .setbox[open] > summary{border-bottom:1px solid var(--line)}
-  .setin{display:flex;flex-direction:column;gap:14px;padding:12px 14px 14px}
+  #topCtl > .fld:has(#tool) .seg button{flex:1;white-space:nowrap;padding-left:6px;padding-right:6px;font-size:13.5px}
+  .setbtn{order:3;flex:0 0 calc((100% - 12px) * .38);min-width:0;display:block;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:4px 8px;font:inherit;font-weight:700;font-size:12.5px;line-height:1.15;cursor:pointer}
+  .setbtn[hidden]{display:none}
+  .setbtn[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+  .setin{order:4;display:flex;flex-direction:column;gap:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px 14px}
+  .setin[hidden]{display:none}
   .setin > #cutRow{border:0;background:none;padding:0;margin:0;border-radius:0}
-  .setin > .fld{width:100%}
-  .mapbox{order:4}
-  .wrap > .leanlist{order:6;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:0;padding:12px 12px 8px}
-  #envs, #sliders, .notes, #publisher, footer.credits{order:7}
+  .mapbox{order:5}
+  #topCtl > .fld{order:6}
+  .wrap > .leanlist{order:7;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:0;padding:12px 12px 8px}
+  #envs, #sliders, .notes, #publisher, footer.credits{order:8}
 }
 .fld{display:flex;flex-direction:column;gap:4px;max-width:100%}
 .fld:has(> [hidden]){display:none}
@@ -200,13 +199,14 @@ select.ctl{font-weight:600;max-width:100%}
 .cut .names{margin-top:2px} .cutline{align-items:flex-start}
 .cut label{font-size:13px;font-weight:700} .cut label.chk{font-weight:500;display:flex;gap:8px;align-items:flex-start} .cut label.chk input{width:18px;height:18px;flex:none;margin:1px 0 0} .cut input{width:100%;accent-color:var(--accent);margin:0}
 </style>
-<details class="setbox" id="setBox"><summary><span>Additional Settings</span><em></em></summary><div class="setin" id="setIn"></div></details>
+<button type="button" class="setbtn" id="setBtn" aria-expanded="false" aria-controls="setIn">Additional Settings</button>
+<div class="setin" id="setIn" hidden></div>
 <section class="row" id="topCtl">
   <div class="fld"><label for="base">Starting map</label>
     <select class="ctl" id="base"></select>
     <small id="baseDesc"></small></div>
-  <div class="fld"><label for="tiltSrc">State tilt based on</label>
-    <select class="ctl" id="tiltSrc"><option value="a">Tilt from 2024 only</option><option value="b">Tilt from 2024 + 2026</option><option value="c">Tilt from 2026 only</option></select>
+  <div class="fld"><label for="tiltSrc">State tilt from</label>
+    <select class="ctl" id="tiltSrc"><option value="a">2024 only</option><option value="b">2024 + 2026</option><option value="c">2026 only</option></select>
     <small id="tiltDesc"></small></div>
   <div class="fld"><span class="lbl" id="toolLbl">When you tap a state</span>
     <div class="seg" id="tool" role="group" aria-labelledby="toolLbl">
@@ -1357,10 +1357,11 @@ paintRanges();
   mq.addEventListener("change", place); place(); }
 
 // Phones: "Which states start blank?" lives inside a collapsible Additional Settings section above the map, shown only on views that have it
-{ const mq = matchMedia("(max-width:620px)"), box = $("setBox"), inn = $("setIn"), top = $("topCtl"), cut = $("cutRow");
+{ const mq = matchMedia("(max-width:620px)"), btn = $("setBtn"), inn = $("setIn"), top = $("topCtl"), cut = $("cutRow");
   const place = () => { if (mq.matches) { if (cut.parentNode !== inn) inn.appendChild(cut); }
     else if (cut.parentNode === inn) top.parentNode.insertBefore(cut, top.nextSibling); };
-  const sync = () => { box.hidden = cut.hidden; };
+  const sync = () => { btn.hidden = cut.hidden; inn.hidden = cut.hidden || btn.getAttribute("aria-expanded") !== "true"; };
+  btn.addEventListener("click", () => { btn.setAttribute("aria-expanded", btn.getAttribute("aria-expanded") !== "true"); sync(); });
   mq.addEventListener("change", place); place();
   const r1 = render; render = function(){ const out = r1.apply(this, arguments); sync(); return out; }; sync(); }
 </script>
