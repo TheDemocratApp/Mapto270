@@ -66,7 +66,7 @@ h1.logo svg{width:88px;height:56px;flex:none}
 h1.logo .wm{display:flex;flex-direction:column;gap:4px} h1.logo .nm{font-size:27px;white-space:nowrap} h1.logo i{font-style:normal}
 h1.logo .m{color:var(--lg-b)} h1.logo .t{color:var(--lg-ink)} h1.logo .n{color:var(--lg-r)}
 h1.logo .sl{display:flex;align-items:center;height:7px} h1.logo .sl i{height:3px;background:#2f66c8;flex:52 1 0;border-radius:2px 0 0 2px} h1.logo .sl i:last-child{background:#c8303c;flex:48 1 0;border-radius:0 2px 2px 0}
-h1.logo .sl b{width:2px;height:7px;border-radius:1px;background:var(--lg-ink);flex:none}
+h1.logo .sl b{width:2px;height:7px;border-radius:1px;background:var(--ink);flex:none}
 h1{font-size:26px;font-weight:800;font-stretch:80%;letter-spacing:-.01em;margin:0;text-wrap:balance}
 h1 b{color:var(--accent);font-weight:800}
 .sub{color:var(--mute);font-size:13px}
@@ -111,7 +111,7 @@ h1 b{color:var(--accent);font-weight:800}
 .bar{position:relative;display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--none);margin-top:8px}
 .bar i{display:block;height:100%}
 .barwrap{position:relative}
-.barwrap{padding:6px 0;margin-top:2px}.barwrap .bar{margin-top:0} .barwrap::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--lg-ink)}
+.barwrap{padding:6px 0;margin-top:2px}.barwrap .bar{margin-top:0} .barwrap::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
 .title{font-weight:700;font-size:14px;margin-bottom:6px}
 </style>
 <section class="tally" aria-live="polite">
@@ -1239,7 +1239,7 @@ async function mapImage(){
   const bx = 40, bw = W - 80, by = 138, bh = 16; let off = 0; const segs = [...$("bar").children].filter(e => e.offsetWidth > 0), tot = segs.reduce((a, e) => a + e.offsetWidth, 0) || 1;
   x.fillStyle = v("--none"); x.fillRect(bx, by, bw, bh);
   segs.forEach(e => { const w = e.offsetWidth / tot * bw; x.fillStyle = getComputedStyle(e).backgroundColor; x.fillRect(bx + off, by, w + .5, bh); off += w; });
-  x.fillStyle = v("--lg-ink"); x.fillRect(W / 2 - 1.5, by - 5, 3, bh + 10);
+  x.fillStyle = v("--ink"); x.fillRect(W / 2 - 1.5, by - 5, 3, bh + 10);
   x.drawImage(img, 0, TOP, W, MH);
   x.textAlign = "left"; x.font = F(800, 26); const y = H - 20;
   // the logo, stacked as in the header: split map above, wordmark and slider below
@@ -1249,7 +1249,7 @@ async function mapImage(){
     for (const [t, col] of [["Map", v("--lg-b")], ["to", v("--lg-ink")], ["270", v("--lg-r")]]) { x.fillStyle = col; x.fillText(t, lx, wy); lx += x.measureText(t).width; }
     const ww = lx - ix, sy = wy + 8, mid = ix + ww * 0.52;
     x.fillStyle = v("--lg-b"); x.fillRect(ix, sy, mid - ix - 2, 3); x.fillStyle = v("--lg-r"); x.fillRect(mid + 2, sy, ix + ww - mid - 2, 3);
-    x.fillStyle = v("--lg-ink"); x.fillRect(mid - 1.5, sy - 3, 3, 9); }
+    x.fillStyle = v("--ink"); x.fillRect(mid - 1.5, sy - 3, 3, 9); }
   x.textAlign = "right"; x.font = F(500, 18); x.fillStyle = v("--mute"); x.fillText("Build your own at mapto270.com", W - 40, y);
   return await new Promise(res => c.toBlob(res, "image/png"));
 }
