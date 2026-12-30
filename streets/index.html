@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>State legislative districts, street level · Map to 270</title>
 <meta name="description" content="Street-level map of State Senate and State House districts for every state. Toggle each chamber and tap any spot to see its districts. Presented by The Democrat App">
+<script>try{var t=localStorage.getItem("mapto270.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <style>
-  :root{ --sd:#6a3fd1; --hd:#e2711d; --ink:#131722; --mute:#5b6372; --panel:#ffffff; --line:#d5d9e2; }
+  :root{ --sd:#6a3fd1; --hd:#e2711d; --ink:#131722; --mute:#5b6372; --panel:#ffffff; --line:#d5d9e2; --field:#ffffff; --foot:rgba(255,255,255,.82); --footink:#3b4252; --sdf:rgba(106,63,209,.18); --hdf:rgba(226,113,29,.18); }
+  :root[data-theme="dark"]{ --sd:#a78bfa; --hd:#ff9d3c; --ink:#eef0f5; --mute:#9aa2b3; --panel:#1a1f2b; --line:#2e3442; --field:#12151d; --foot:rgba(18,21,29,.82); --footink:#aab1c0; --sdf:rgba(167,139,250,.22); --hdf:rgba(255,157,60,.22); }
+  @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){ --sd:#a78bfa; --hd:#ff9d3c; --ink:#eef0f5; --mute:#9aa2b3; --panel:#1a1f2b; --line:#2e3442; --field:#12151d; --foot:rgba(18,21,29,.82); --footink:#aab1c0; --sdf:rgba(167,139,250,.22); --hdf:rgba(255,157,60,.22); } }
   *{box-sizing:border-box}
   html,body{height:100%;margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
   .pubstrip{background:#131722;border-bottom:1px solid #2e3442;color:#9aa2b3;font-size:13px;letter-spacing:.08em;text-transform:uppercase;text-align:center;white-space:nowrap;padding:6px 8px;line-height:1.2}
@@ -15,20 +18,25 @@
   @media (max-width:359px){.pubstrip{font-size:11.5px;letter-spacing:.05em}}
   .pubstrip{position:absolute;top:0;left:0;right:0;z-index:3;height:30px;box-sizing:border-box}
   #map{position:absolute;inset:30px 0 0 0}
-  .pubfoot{position:absolute;left:0;right:0;bottom:5px;z-index:2;text-align:center;font-size:11px;color:#3b4252;pointer-events:none}
-  .pubfoot span{background:rgba(255,255,255,.82);border-radius:6px;padding:2px 8px}
+  .pubfoot{position:absolute;left:0;right:0;bottom:5px;z-index:2;text-align:center;font-size:11px;color:var(--footink);pointer-events:none}
+  .pubfoot span{background:var(--foot);border-radius:6px;padding:2px 8px}
   .panel{position:absolute;left:12px;top:42px;z-index:2;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:min(290px,calc(100vw - 70px));box-shadow:0 2px 10px rgba(0,0,0,.12)}
   .panel h1{font-size:16px;margin:0 0 2px}
   .panel p{margin:0 0 10px;font-size:12px;color:var(--mute)}
   .tg{display:flex;align-items:center;gap:10px;padding:7px 0;font-weight:600;font-size:14px;cursor:pointer}
   .tg input{width:20px;height:20px;accent-color:var(--ink)}
   .sw{width:22px;height:14px;border-radius:3px;border:3px solid;flex:none}
-  .sw.sd{border-color:var(--sd);background:rgba(106,63,209,.18)} .sw.hd{border-color:var(--hd);background:rgba(226,113,29,.18)}
+  .sw.sd{border-color:var(--sd);background:var(--sdf)} .sw.hd{border-color:var(--hd);background:var(--hdf)}
   .tg small{font-weight:400;color:var(--mute);margin-left:auto}
   #info{position:absolute;left:12px;right:12px;bottom:28px;z-index:2;margin:0 auto;max-width:460px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
   #info b.sd{color:var(--sd)} #info b.hd{color:var(--hd)}
   #info .row{display:flex;gap:18px;flex-wrap:wrap;font-size:16px}
   #info .hint{color:var(--mute);font-size:12px;margin-top:4px}
+  #stSel{width:100%;margin:2px 0 6px;padding:7px 8px;border-radius:8px;border:1px solid var(--line);font:600 14px inherit;background:var(--field);color:var(--ink)}
+  .panel a.home{color:var(--sd);font-weight:700;text-decoration:none}
+  #info{color:var(--ink)}
+  .thm{display:flex;align-items:center;gap:7px;margin-top:6px;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:999px;padding:6px 12px;font:700 12.5px inherit;cursor:pointer}
+  .thm svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -38,12 +46,13 @@
 
 <div class="panel">
   <h1 id="ttl">Legislative districts</h1>
-  <select id="stSel" aria-label="State" style="width:100%;margin:2px 0 6px;padding:7px 8px;border-radius:8px;border:1px solid #c9ced9;font:600 14px inherit;background:#fff;color:#131722"></select>
-  <p><a href="../" style="color:#6a3fd1;font-weight:700;text-decoration:none">← Map to 270</a> · zoom in to street level</p>
+  <select id="stSel" aria-label="State"></select>
+  <p><a class="home" href="../">← Map to 270</a> · zoom in to street level</p>
   <label class="tg"><input type="checkbox" id="tSD" checked><span class="sw sd"></span><span id="lSD">State Senate (SD)</span><small id="nSD"></small></label>
   <label class="tg" id="rowHD"><input type="checkbox" id="tHD" checked><span class="sw hd"></span><span id="lHD">State House (HD)</span><small id="nHD"></small></label>
   <label class="tg"><input type="checkbox" id="tFill" checked>Shade districts</label>
   <label class="tg"><input type="checkbox" id="tLab" checked>District numbers</label>
+  <button type="button" class="thm" id="themeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span></span></button>
 </div>
 
 <div id="info">Loading district lines…</div>
@@ -53,7 +62,11 @@
 <script>
 "use strict";
 // ---- settings you may want to change ----
-const STYLE = "https://tiles.openfreemap.org/styles/liberty"; // free street basemap, no API key
+const STYLES = {light: "https://tiles.openfreemap.org/styles/liberty", dark: "https://tiles.openfreemap.org/styles/dark"}; // free street basemaps, no API key
+const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme:dark)").matches; };
+// district colours are brighter on the dark map so the lines and numbers stay readable
+const INKS = {light: {sd: "#6a3fd1", hd: "#e2711d", halo: "#ffffff"}, dark: {sd: "#a78bfa", hd: "#ff9d3c", halo: "#0c0c0c"}};
+const ink = () => INKS[isDark() ? "dark" : "light"];
 const TIGER = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Legislative/MapServer";
 const STATES = {AL:["01","Alabama"],AK:["02","Alaska"],AZ:["04","Arizona"],AR:["05","Arkansas"],CA:["06","California"],CO:["08","Colorado"],CT:["09","Connecticut"],DE:["10","Delaware"],FL:["12","Florida"],GA:["13","Georgia"],HI:["15","Hawaii"],ID:["16","Idaho"],IL:["17","Illinois"],IN:["18","Indiana"],IA:["19","Iowa"],KS:["20","Kansas"],KY:["21","Kentucky"],LA:["22","Louisiana"],ME:["23","Maine"],MD:["24","Maryland"],MA:["25","Massachusetts"],MI:["26","Michigan"],MN:["27","Minnesota"],MS:["28","Mississippi"],MO:["29","Missouri"],MT:["30","Montana"],NE:["31","Nebraska"],NV:["32","Nevada"],NH:["33","New Hampshire"],NJ:["34","New Jersey"],NM:["35","New Mexico"],NY:["36","New York"],NC:["37","North Carolina"],ND:["38","North Dakota"],OH:["39","Ohio"],OK:["40","Oklahoma"],OR:["41","Oregon"],PA:["42","Pennsylvania"],RI:["44","Rhode Island"],SC:["45","South Carolina"],SD:["46","South Dakota"],TN:["47","Tennessee"],TX:["48","Texas"],UT:["49","Utah"],VT:["50","Vermont"],VA:["51","Virginia"],WA:["53","Washington"],WV:["54","West Virginia"],WI:["55","Wisconsin"],WY:["56","Wyoming"]};
 // Which state: ?st=GA in the address (Georgia if missing or unknown).
@@ -72,7 +85,7 @@ const data = {};          // chamber -> GeoJSON
 const selected = {};      // chamber -> GEOID currently highlighted
 
 const HAD_VIEW = /^#\d/.test(location.hash);   // a shared link already points at a spot, so leave the view alone
-const map = new maplibregl.Map({container: "map", style: STYLE, bounds: US_BOUNDS, fitBoundsOptions: {padding: 30}, hash: true, maxZoom: 19});
+const map = new maplibregl.Map({container: "map", style: STYLES[isDark() ? "dark" : "light"], bounds: US_BOUNDS, fitBoundsOptions: {padding: 30}, hash: true, maxZoom: 19});
 document.title = STATE_NAME + " legislative districts, street level · Map to 270";
 $("ttl").textContent = STATE_NAME + " legislative districts";
 $("lHD").textContent = LOWER[0] + " (" + LOWER[1] + ")";
@@ -105,17 +118,17 @@ async function loadChamber(key){
 }
 
 function addChamber(key){
-  const c = CHAMBERS[key], src = key + "-src";
+  const c = CHAMBERS[key], src = key + "-src", col = ink()[key];
   data[key].features.forEach(f => { f.properties.num = String(f.properties.BASENAME || f.properties.NAME || "").replace(/^0+/, ""); });
   map.addSource(src, {type: "geojson", data: data[key], promoteId: "GEOID"});
   map.addLayer({id: key + "-fill", type: "fill", source: src,
-    paint: {"fill-color": c.color, "fill-opacity": ["case", ["boolean", ["feature-state", "sel"], false], 0.38, 0.10]}});
+    paint: {"fill-color": col, "fill-opacity": ["case", ["boolean", ["feature-state", "sel"], false], 0.38, 0.10]}});
   map.addLayer({id: key + "-line", type: "line", source: src,
-    paint: {"line-color": c.color, "line-width": ["interpolate", ["linear"], ["zoom"], 6, key === "sd" ? 1.6 : 0.8, 12, key === "sd" ? 3.5 : 2.2, 17, key === "sd" ? 6 : 4],
+    paint: {"line-color": col, "line-width": ["interpolate", ["linear"], ["zoom"], 6, key === "sd" ? 1.6 : 0.8, 12, key === "sd" ? 3.5 : 2.2, 17, key === "sd" ? 6 : 4],
             "line-dasharray": key === "hd" ? [3, 1.5] : [1, 0]}});   // House lines are dashed so both show where they overlap
   map.addLayer({id: key + "-label", type: "symbol", source: src, minzoom: key === "sd" ? 7 : 9,
     layout: {"text-field": ["concat", c.short, " ", ["get", "num"]], "text-font": ["Noto Sans Bold"], "text-size": key === "sd" ? 15 : 12, "text-allow-overlap": false},
-    paint: {"text-color": c.color, "text-halo-color": "#ffffff", "text-halo-width": 2}});
+    paint: {"text-color": col, "text-halo-color": ink().halo, "text-halo-width": 2}});
   $(key === "sd" ? "nSD" : "nHD").textContent = data[key].features.length ? data[key].features.length + " districts" : "none";
 }
 
@@ -169,6 +182,16 @@ map.on("load", async () => {
     : failed.length ? "One chamber's lines did not load. Reload to try again."
     : "Tap anywhere to see its districts. Zoom in for streets.";
 });
+
+// Light / dark: shared with the main site (same saved choice). Switching swaps the street basemap and redraws the district lines already loaded.
+{ const btn = $("themeBtn"), SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', MOON = '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>';
+  const paint = () => { const d = isDark(); btn.querySelector("svg").innerHTML = d ? SUN : MOON; btn.querySelector("span").textContent = d ? "Light mode" : "Dark mode"; };
+  let shown = isDark();
+  const swap = () => { const d = isDark(); paint(); if (d === shown) return; shown = d;
+    map.setStyle(STYLES[d ? "dark" : "light"]);
+    map.once("style.load", () => { for (const key of ["sd", "hd"]) if (data[key] && !map.getSource(key + "-src")) { addChamber(key); if (selected[key]) map.setFeatureState({source: key + "-src", id: selected[key]}, {sel: true}); } applyToggles(); }); };
+  btn.addEventListener("click", () => { const t = isDark() ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("mapto270.theme", t); } catch (e) {} swap(); });
+  matchMedia("(prefers-color-scheme:dark)").addEventListener("change", swap); paint(); }
 </script>
 </body>
 </html>
