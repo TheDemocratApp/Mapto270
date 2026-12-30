@@ -1209,6 +1209,9 @@ function leanMarks(){
   // centred, the left one slides left until its edge is on its tick and the right one slides right until its edge is on its tick.
   const W = 8.8;
   for (const it of items) { it.x = Math.round(rw.left - bw.left + th / 2 + (it.v - min) / (max - min) * (rw.width - th)); it.c = it.x; }
+  // close pairs, tightest first: the left label goes hard left (its edge flush with its tick), the right label hard right
+  const EDGE = W / 2 - 1.5, pairs = items.slice(0, -1).map((a, k) => ({a, b: items[k + 1], d: items[k + 1].x - a.x})).filter(q => q.d < W + 1.5).sort((p, q) => p.d - q.d);
+  for (const q of pairs) if (!q.a.pin && !q.b.pin) { q.a.c = q.a.x - EDGE; q.b.c = q.b.x + EDGE; q.a.pin = q.b.pin = true; }
   for (let n = 0; n < 300; n++) { let moved = false;
     for (let k = 0; k < items.length - 1; k++) { const a = items[k], b = items[k + 1], d = W - (b.c - a.c); if (d > 0.01) { a.c -= d / 2; b.c += d / 2; moved = true; } }
     for (const it of items) it.c = Math.min(it.x + W / 2, Math.max(it.x - W / 2, it.c));   // the label never leaves its tick
