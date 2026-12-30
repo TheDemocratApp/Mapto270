@@ -412,13 +412,14 @@ select.ctl{font-weight:600;max-width:100%}
 .own{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px}
 .own label{font-weight:700}
 .ownrow{display:flex;gap:10px;align-items:center}
-.leanmarks{position:relative;margin-bottom:-11px}
-.leanmarks button{border:0;background:none;padding:0;cursor:pointer;font-size:11px;font-weight:700;line-height:13px;color:var(--mute)}
-.leanmarks button.tk{position:absolute;bottom:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
-.leanmarks .lb{position:absolute;bottom:10px;transform:translateX(-50%);white-space:nowrap;line-height:13px} .leanmarks .lb em{display:inline-block;width:5px}
-.leanmarks button.tk{min-width:10px} .leanmarks button i{display:block;width:2px;height:7px;border-radius:1px;margin-top:2px}
-.leanmarks button.d i{background:var(--d2)} .leanmarks button.r i{background:var(--r2)}
+.leanmarks{position:relative;margin-bottom:-9px}
+.leanmarks svg{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.leanmarks button{position:absolute;border:0;background:none;padding:0;cursor:pointer;color:var(--mute)}
+.leanmarks button.yr{top:0;height:31px;width:14px;transform:translateX(-50%);display:flex;align-items:flex-end;justify-content:center}
+.leanmarks button.yr span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:700;line-height:14px;letter-spacing:.02em;white-space:nowrap}
+.leanmarks button.tk{bottom:0;width:10px;height:14px;transform:translateX(-50%)}
 .leanmarks button:hover,.leanmarks button.on{color:var(--ink)}
+.leanmarks button.yr.on span{font-weight:800}
 .ownrow input[type=range]{flex:1;min-width:0}
 input[type=range]{-webkit-appearance:none;appearance:none;height:24px;background:transparent;cursor:pointer;--a:50%;--b:50%;--z:50%;--f1:transparent;--f2:transparent;--trk:color-mix(in srgb,var(--mute) 38%,transparent);--base:linear-gradient(to right,color-mix(in srgb,var(--r1) 42%,transparent) 0,var(--trk) var(--z),color-mix(in srgb,var(--d1) 42%,transparent) 100%)}
 #envScale{--base:linear-gradient(var(--trk),var(--trk))}
@@ -1203,18 +1204,22 @@ function leanMarks(){
   const box = $("leanMarks"), rg = $("leanRange"); if (!box || !rg || !rg.offsetWidth) return;
   const bw = box.getBoundingClientRect(), rw = rg.getBoundingClientRect(), th = 16, min = +rg.min, max = +rg.max, cur = +rg.value;
   const items = ENV.map((e, i) => ({i, y: e[0], v: e[1]})).filter(e => e.y % 4 === 0 || e.y === "2026").sort((a, b) => a.v - b.v);
-  // Every tick is the same size and shape, and every one is labelled. Two years that sit too close for separate labels sit side by side as one centred pair.
+  // Each year gets a solid tick exactly where it falls on the scale, and its own sideways label above. Labels are spread just far enough apart
+  // to never touch, and a thin leader line ties each label to its tick.
   for (const it of items) it.x = rw.left - bw.left + th / 2 + (it.v - min) / (max - min) * (rw.width - th);
-  const groups = [];
-  for (const it of items) { const g = groups[groups.length - 1]; if (g && g.items.length < 2 && it.x - g.items[g.items.length - 1].x < 22) g.items.push(it); else groups.push({items: [it]}); }
-  for (const g of groups) { g.cx = (g.items[0].x + g.items[g.items.length - 1].x) / 2; g.w = g.items.length * 17 + (g.items.length - 1) * 5; g.y = Math.max(...g.items.map(i => +i.y)); }
-  // a label that would collide on the first row goes on a row above it, so no year is ever dropped
-  const rows = [];
-  for (const g of [...groups].sort((a, b) => b.y - a.y)) { let r = 0; while (rows[r] && !rows[r].every(o => Math.abs(o.cx - g.cx) >= (o.w + g.w) / 2 + 2)) r++; (rows[r] = rows[r] || []).push(g); g.row = r; g.lab = true; }
-  const btn = (it, txt, cls) => `<button type="button" data-env="${it.i}" class="${cls} ${it.v > 0 ? "d" : "r"}${Math.abs(cur - it.v) < 0.06 ? " on" : ""}" title="${it.y}: ${fmtM(it.v)}" aria-label="${it.y} lean, ${fmtM(it.v)}"`;
-  box.style.height = (25 + 14 * (rows.length - 1)) + "px";
-  box.innerHTML = items.map(it => btn(it, "", "tk") + ` style="left:${it.x.toFixed(1)}px"><i></i></button>`).join("") +
-    groups.filter(g => g.lab).map(g => `<span class="lb" style="left:${g.cx.toFixed(1)}px;bottom:${10 + 14 * g.row}px">` + g.items.map(it => btn(it, "", "yr") + `>&rsquo;${it.y.slice(2)}</button>`).join("<em></em>") + `</span>`).join("");
+  const GAP = 15, lo = 7, hi = bw.width - 7; items.forEach(it => { it.lx = it.x; });
+  for (let n = 0; n < 80; n++) { let moved = false;
+    for (let k = 0; k < items.length - 1; k++) { const a = items[k], b = items[k + 1], d = GAP - (b.lx - a.lx); if (d > 0.01) { a.lx -= d / 2; b.lx += d / 2; moved = true; } }
+    if (items[0].lx < lo) items[0].lx = lo; if (items[items.length - 1].lx > hi) items[items.length - 1].lx = hi;
+    if (!moved) break; }
+  const H = 58, LBL = 31, TK = 10, on = it => Math.abs(cur - it.v) < 0.06, col = it => it.v > 0 ? "var(--d2)" : "var(--r2)";
+  const attrs = (it, cls) => `type="button" data-env="${it.i}" class="${cls} ${it.v > 0 ? "d" : "r"}${on(it) ? " on" : ""}" title="${it.y}: ${fmtM(it.v)}" aria-label="${it.y} lean, ${fmtM(it.v)}"`;
+  box.style.height = H + "px";
+  box.innerHTML = `<svg width="${bw.width.toFixed(0)}" height="${H}" aria-hidden="true">` +
+    items.map(it => `<path d="M${it.lx.toFixed(1)} ${LBL + 2}L${it.x.toFixed(1)} ${H - TK - 1}" stroke="${col(it)}" stroke-width="${on(it) ? 1.6 : 1}" opacity="${on(it) ? 1 : 0.55}" fill="none"/>` +
+      `<rect x="${(it.x - 1.25).toFixed(1)}" y="${H - TK}" width="2.5" height="${TK}" fill="${col(it)}"/>`).join("") + `</svg>` +
+    items.map(it => `<button ${attrs(it, "yr")} style="left:${it.lx.toFixed(1)}px"><span>${it.y}</span></button>`).join("") +
+    items.map(it => `<button ${attrs(it, "tk")} style="left:${it.x.toFixed(1)}px" tabindex="-1"></button>`).join("");
 }
 addEventListener("resize", leanMarks);
 function applyEnv(i){ if (!RES || !ENV[i]) return; const env = ENV[i]; S.envIdx = i;
