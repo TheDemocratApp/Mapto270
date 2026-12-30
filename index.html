@@ -309,9 +309,9 @@ select.ctl{font-weight:600;max-width:100%}
 .own{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px}
 .own label{font-weight:700}
 .ownrow{display:flex;gap:10px;align-items:center}
-.leanmarks{position:relative;margin-bottom:-2px}
+.leanmarks{position:relative;margin-bottom:-11px}
 .leanmarks button{position:absolute;bottom:0;transform:translateX(-50%);border:0;background:none;padding:0;cursor:pointer;font-size:11px;font-weight:700;line-height:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center}
-.leanmarks button i{display:block;width:2px;border-radius:1px;margin-top:1px}
+.leanmarks button{min-width:14px} .leanmarks button i{display:block;width:2px;height:7px;border-radius:1px;margin-top:2px}
 .leanmarks button.d i{background:var(--d2)} .leanmarks button.r i{background:var(--r2)}
 .leanmarks button:hover,.leanmarks button.on{color:var(--ink)}
 .ownrow input[type=range]{flex:1;min-width:0}
@@ -975,11 +975,12 @@ function leanMarks(){
   const box = $("leanMarks"), rg = $("leanRange"); if (!box || !rg || !rg.offsetWidth) return;
   const bw = box.getBoundingClientRect(), rw = rg.getBoundingClientRect(), th = 16, min = +rg.min, max = +rg.max, cur = +rg.value;
   const items = ENV.map((e, i) => ({i, y: e[0], v: e[1]})).filter(e => e.y % 4 === 0 || e.y === "2026").sort((a, b) => a.v - b.v);
-  const rows = []; let h = 0;
-  for (const it of items) { it.x = rw.left - bw.left + th / 2 + (it.v - min) / (max - min) * (rw.width - th);
-    let r = 0; while (rows[r] !== undefined && it.x - rows[r] < 27) r++; rows[r] = it.x; it.r = r; h = Math.max(h, r); }
-  box.style.height = (20 + h * 13) + "px";
-  box.innerHTML = items.map(it => `<button type="button" data-env="${it.i}" class="${it.v > 0 ? "d" : "r"}${Math.abs(cur - it.v) < 0.06 ? " on" : ""}" style="left:${it.x.toFixed(1)}px" title="${it.y}: ${fmtM(it.v)}">&rsquo;${it.y.slice(2)}<i style="height:${5 + it.r * 13}px"></i></button>`).join("");
+  // Every tick is the same size and shape. A year's label is shown only where it has room, most recent years first.
+  for (const it of items) it.x = rw.left - bw.left + th / 2 + (it.v - min) / (max - min) * (rw.width - th);
+  const shown = [];
+  for (const it of [...items].sort((a, b) => b.y - a.y)) if (shown.every(o => Math.abs(o.x - it.x) >= 21)) { it.lab = true; shown.push(it); }
+  box.style.height = "25px";
+  box.innerHTML = items.map(it => `<button type="button" data-env="${it.i}" class="${it.v > 0 ? "d" : "r"}${Math.abs(cur - it.v) < 0.06 ? " on" : ""}" style="left:${it.x.toFixed(1)}px" title="${it.y}: ${fmtM(it.v)}" aria-label="${it.y} lean, ${fmtM(it.v)}">${it.lab ? "&rsquo;" + it.y.slice(2) : ""}<i></i></button>`).join("");
 }
 addEventListener("resize", leanMarks);
 function applyEnv(i){ if (!RES || !ENV[i]) return; const env = ENV[i]; S.envIdx = i;
