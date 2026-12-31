@@ -64,3 +64,7 @@ To preview locally: `npx serve .` (opening index.html by double-click will not l
 - Presidential results by state, 1788 to 1972: Wikipedia state-by-state tables via github.com/MapifyStats/US-Presidential-Election-Data (repository licensed AGPL-3.0); 1916 from github.com/christokita/us-party-system-clustering; 1808 and 1812 electoral votes entered by hand and checked against the official totals. Built into hist.json.
 
 - 2028 demographic projection: citizen voting-age population by state from the U.S. Census Bureau CVAP special tabulation (2014-2018 and 2019-2023 ACS), read from the processed files in christopherkenny/cvap_data; white educational attainment from ACS table C15002H; 2024 group vote from Pew Research Center, "Behind Trump's 2024 Victory" (June 2025).
+
+## Per-map pages
+
+Each map type and each presidential election has its own page (`/senate-map/`, `/1960-election-map/` ...) so search engines can find it. They are copies of `index.html` with their own title and text. After any change to `index.html`, run `python3 scripts/build-pages.py` to rebuild them, the link list and `sitemap.xml`.
