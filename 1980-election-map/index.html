@@ -489,6 +489,7 @@ input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2
   <h2>About the data</h2>
   <ul>
     <li>Ratings from results: Tilt is under 1 point, Lean is 1 to 5, Likely is 5 to 15, Safe is 15 or more.</li>
+    <li>House national lean: each district starts from its 2026 margin with that year's national House vote (D+14.2) taken out, then the lean you pick is added. The 96 districts with no 2026 margin on file, or with no major-party opponent, stay with the party that holds them.</li>
     <li>Presidential results are county returns added up by state. 2008, 2020 and 2024 match certified totals closely. The 2012 and 2016 files are near-final counts, so some margins run about a point more Republican than certified. Every state winner and electoral total is correct. 2016 shows pledged electors (306 to 232), before faithless votes.</li>
     <li>Presidential results for 1976 to 2004 are certified state totals from the MIT Election Data and Science Lab's U.S. President 1976 to 2020 file. They have no county view, and Maine and Nebraska districts show the statewide margin for those years, since neither state split its electoral votes then. Electoral totals count each state for its winner, so years with a faithless elector differ by one from the official count.</li>
     <li>Results for 1788 to 1972 are the state-by-state tables published on Wikipedia, taken from the MapifyStats US-Presidential-Election-Data collection, with every year's electoral totals checked against the official count. Three years needed other sources: 1916 uses state vote shares from the us-party-system-clustering dataset, and 1808 and 1812 use the recorded electoral votes by state. These maps use today's state shapes, so West Virginia before 1864 and Maine before 1820 are coloured with the states they were then part of. Painting works on these maps; the lean and swing sliders and county view do not.</li>
@@ -704,6 +705,11 @@ function isSwing(id){ if (id === "ME2" || id === "NE2") return true;
 const isTilt = () => S.base.p === "n28" || S.base.p === "w28" || S.base.p === "t26";
 const tiltOff = () => isTilt() && RES ? natMargin(4) : 0;   // removes 2024's national mood, leaving each state's own tilt
 const baseNat = () => natMargin(pbase()[2]) - tiltOff();
+const LEANM = m => m === "s" || m === "g" || m === "h";   // tabs with a national lean scale besides President
+// House: a district's own tilt is its 2026 margin with that year's national House vote removed. No margin (nobody ran against the winner) or a
+// lopsided one (no major-party opponent) says nothing about how the district leans, so those seats stay with the party that holds them.
+const hTilt = id => { const r = HD && HD[id]; return r && r[5] !== null && Math.abs(r[5]) < 90 ? r[5] - NAT26 : null; };
+const hLean = id => { const e = envOf("h"), t = hTilt(id); return e && t !== null ? t + e[1] : null; };
 const envOf = m => { const b = S.base[m]; if (!b) return null;
   if (b[0] === "c") { const v = decLean(b.slice(1)); return ["custom " + fmtM(v), v, "custom"]; }
   return b[0] === "e" && ENV[+b.slice(1)] ? ENV[+b.slice(1)] : null; };
@@ -748,7 +754,7 @@ function baseVal(id){
   if ((m === "s" || m === "g") && envOf(m)) return RES ? rate(blendTilt(id) + envOf(m)[1]) : 0;
   if (m === "s") return SEN[id][0] === "D" ? 1 : 7;
   if (m === "g") return GOVALL[id][0] === "D" ? 1 : 7;
-  if (m === "h") { const r = HD && HD[id]; if (!r) return 0; return r[5] !== null ? rate(r[5]) : r[4] === "D" ? 1 : 7; }   // shade by 2026 margin where known
+  if (m === "h") { const r = HD && HD[id]; if (!r) return 0; const x = hLean(id); return x !== null ? rate(x) : r[5] !== null && !envOf("h") ? rate(r[5]) : r[4] === "D" ? 1 : 7; }   // shade by 2026 margin where known
   const ab = id.slice(1); if (ab === "AK") return 4; if (ab === "NE") return 4;
   return LEG_D[id[0]].includes(ab) ? 1 : 7;
 }
@@ -756,6 +762,7 @@ function baseVal(id){
 function unitMargin(id){ const m = S.mode; if (!RES) return null;
   if (m === "p") return margin(id);
   if ((m === "s" || m === "g") && envOf(m)) return blendTilt(id) + envOf(m)[1];
+  if (m === "h" && envOf(m)) return hLean(id);
   return null; }
 const val = id => { const o = S.ov[S.mode][id]; return o === 10 ? 0 : o || baseVal(id); };   // 10 = the user set it to blank
 function unitFor(ab){ // unit id for a state on the map in the current mode, or null
@@ -779,7 +786,7 @@ function describe(id){
   const ev = (m === "s" || m === "g") && envOf(m) && RES ? " · state lean " + fmtM(blendTilt(id) + envOf(m)[1]) : "";
   if (m === "s") return NAMES[id] + " · " + SEN[id][1] + " (" + SEN[id][0] + ")" + ev + tag;
   if (m === "g") return NAMES[id] + " · Gov. " + GOVALL[id][1] + " (" + GOVALL[id][0] + ") · next election " + GOVALL[id][2] + ev + tag;
-  if (m === "h") { const r = HD && HD[id]; return dname(id) + (r ? " · 2026: " + (r[4] === "D" ? r[0] : r[2]) + " (" + r[4] + ") won" + (r[5] !== null ? " by " + Math.abs(r[5]).toFixed(1) : "") : "") + tag; }
+  if (m === "h") { const r = HD && HD[id]; return dname(id) + (r ? " · 2026: " + (r[4] === "D" ? r[0] : r[2]) + " (" + r[4] + ") won" + (r[5] !== null ? " by " + Math.abs(r[5]).toFixed(1) : "") : "") + (hLean(id) !== null ? " · district lean " + fmtM(hLean(id)) : "") + tag; }
   const ab = id.slice(1), ch = id[0] === "u" ? "Senate" : "House";
   if (ab === "AK" && !S.ov.l[id]) return "Alaska " + ch + " · bipartisan coalition";
   if (ab === "NE" && !S.ov.l[id]) return "Nebraska Legislature · officially nonpartisan, one chamber";
@@ -815,12 +822,12 @@ function render(){
   const baseSel = leanSel >= 0 ? "L" + leanSel : S.base[m];
   const opts = m === "p" ? PBASE.slice(0, 4).map(b => [b[0], b[1]]).concat(ENV.map((e, i) => ["L" + i, "2028 with " + e[0] + "'s national lean (" + fmtM(e[1]) + ")"]).reverse(), PBASE.slice(4).map(b => [b[0], b[1]])) :
     [["i", m === "h" ? "Start from 2026 results" : m === "l" ? "Current control" : m === "g" ? "Current party holds" : "2028, incumbent party holds"], ["b", "Blank map"]]
-      .concat(m === "s" || m === "g" ? ENV.map((e, i) => ["e" + i, "State lean with " + e[0] + "'s national lean (" + fmtM(e[1]) + ")"]).reverse()
-        .concat((m === "s" || m === "g") && S.base[m][0] === "c" ? [[S.base[m], "State lean with a " + envOf(m)[0] + " national lean"]] : []) : []);
+      .concat(LEANM(m) ? ENV.map((e, i) => ["e" + i, (m === "h" ? "District" : "State") + " lean with " + e[0] + "'s national lean (" + fmtM(e[1]) + ")"]).reverse()
+        .concat(LEANM(m) && S.base[m][0] === "c" ? [[S.base[m], (m === "h" ? "District" : "State") + " lean with a " + envOf(m)[0] + " national lean"]] : []) : []);
   $("base").innerHTML = opts.map(o => `<option value="${o[0]}"${o[0] === baseSel ? " selected" : ""}>${o[1]}</option>`).join("");
   $("tool").hidden = !hasCounty;
   $("baseDesc").textContent = m === "p" && S.base.p[0] === "h" ? "The actual result, state by state. Tap a state for every candidate's share." : leanSel >= 0 ? "Each state's built-in tilt plus the national lean from " + ENV[leanSel][0] + " (" + fmtM(ENV[leanSel][1]) + ", " + ENV[leanSel][2] + " vote)." : m === "p" ? ({n28: "Every state at its own tilt, as in a tied national year.", t26: "Every state at its 2026 tilt: its U.S. House vote compared with the national House vote (" + fmtM(NAT26) + "). Alaska and Virginia use 2024.", w28: "Swing states start blank for you to fill in.", s28: "The 2024 result, used as the 2028 starting point.", b28: "Nothing filled in."}[S.base.p] || "The actual result from that election.")
-    : S.base[m] === "b" ? "Nothing filled in." : envOf(m) ? "Each seat rated by how its state leans, ignoring who is running." : m === "h" ? "Each district shaded by its 2026 margin." : m === "l" ? "The party that controls each chamber now. Tap a state to see its districts." : "Each seat stays with the party that holds it now.";
+    : S.base[m] === "b" ? "Nothing filled in." : envOf(m) ? (m === "h" ? "Each district's 2026 margin with that year's national House vote (" + fmtM(NAT26) + ") taken out, plus the national lean you pick. Seats with no real contest in 2026 stay with their party." : "Each seat rated by how its state leans, ignoring who is running.") : m === "h" ? "Each district shaded by its 2026 margin." : m === "l" ? "The party that controls each chamber now. Tap a state to see its districts." : "Each seat stays with the party that holds it now.";
   $("tiltDesc").textContent = S.tilt === "a" ? "How each state voted for president in 2024 compared with the nation (R+1.5)." : S.tilt === "c" ? "How each state voted for the U.S. House in 2026 compared with the national House vote (" + fmtM(NAT26) + "). The same sum as 2024, with House votes in place of presidential. Alaska and Virginia use 2024." : S.tilt === "d" ? "A forecast, not a result: each state's 2026 tilt plus its projected shift over the next two years, from its changing population and from how its vote has been trending since 2012." : "Average of 2024 (president) and 2026 (U.S. House), each compared with the nation that year.";
   $("toolDesc").textContent = S.tool === "county" ? "Tap a state to open its county results." : "Tap a state to choose its rating.";
   $("chamberDesc").innerHTML = S.over ? `Open a state to see both sets of districts at once: <b class="kU">Senate in solid purple</b>, <b class="kL">House in dashed orange</b>. Tap any spot to rate either district there.` : S.ch === "u" ? "The upper chamber of each state legislature." : "The lower chamber of each state legislature. Nebraska has only one chamber.";
@@ -843,7 +850,7 @@ function render(){
   document.querySelectorAll("#gview button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.g === "1") === S.gfull));
   document.querySelectorAll("#chamber button").forEach(b => b.setAttribute("aria-pressed", b.dataset.ch === (S.over ? "b" : S.ch)));
   $("sliders").hidden = !hasRes;
-  const envOn = hasRes || m === "s" || m === "g";
+  const envOn = hasRes || LEANM(m);
   $("envs").hidden = !envOn; $("topLean").hidden = !envOn;
   if (envOn && RES) {
     const tilt = m !== "p" || isTilt(), base = m === "p" ? baseNat() : 0, baseYr = RES.years[pbase()[2]];
@@ -857,12 +864,12 @@ function render(){
     { const o = $("topLeanOut"); o.textContent = cur === null ? "" : fmtM(cur); o.className = cur > 0.05 ? "d" : cur < -0.05 ? "r" : ""; }
     leanMarks();
     if (document.activeElement !== $("leanText")) { $("leanText").value = cur === null ? "" : fmtM(cur); $("leanText").classList.remove("bad"); }
-    if (cur === null) { $("envYear").textContent = "Scale is off"; $("envShift").textContent = ""; $("envHint").textContent = "Slide to a year to rate each seat by its state's 2024 lean plus that year's shift."; }
+    if (cur === null) { $("envYear").textContent = "Scale is off"; $("envShift").textContent = ""; $("envHint").textContent = m === "h" ? "Slide to a year to rate each district by its own lean plus that year's national lean." : "Slide to a year to rate each seat by its state's 2024 lean plus that year's shift."; }
     else {
       const sh = cur - base;
       $("envYear").innerHTML = (idx >= 0 ? ENV[idx][0] + " lean · nation " : Math.abs(cur) < 0.05 ? "Neutral year · nation " : "Custom · nation ") + `<b class="${cls(cur)}">${fmtM(cur)}</b>`;
       $("envShift").textContent = fmtShift(sh); $("envShift").className = cls(sh);
-      $("envHint").textContent = (tilt ? "Added to each state's built-in tilt (" + (tiltOf() === "a" ? "2024 presidential vote with the national mood removed" : tiltOf() === "c" ? "2026 U.S. House vote with the national mood removed" : tiltOf() === "d" ? "2026 tilt plus each state's projected shift to 2028" : "2024 presidential and 2026 U.S. House votes with each year's national mood removed, averaged") + ")" : "Shift from the " + baseYr + " presidential vote (" + fmtM(base) + ")") + (idx >= 0 ? ", using the " + ENV[idx][0] + " " + ENV[idx][2] + " popular vote." : ".");
+      $("envHint").textContent = m === "h" ? "Added to each district's own lean: its 2026 U.S. House margin with the national mood removed" + (idx >= 0 ? ", using the " + ENV[idx][0] + " " + ENV[idx][2] + " popular vote." : ".") : (tilt ? "Added to each state's built-in tilt (" + (tiltOf() === "a" ? "2024 presidential vote with the national mood removed" : tiltOf() === "c" ? "2026 U.S. House vote with the national mood removed" : tiltOf() === "d" ? "2026 tilt plus each state's projected shift to 2028" : "2024 presidential and 2026 U.S. House votes with each year's national mood removed, averaged") + ")" : "Shift from the " + baseYr + " presidential vote (" + fmtM(base) + ")") + (idx >= 0 ? ", using the " + ENV[idx][0] + " " + ENV[idx][2] + " popular vote." : ".");
     }
   }
   $("swReset").hidden = !S.sw.slice(1).some(Boolean);
@@ -909,9 +916,10 @@ function render(){
   }
   $("leanHead").textContent = m === "h" ? (S.zoom ? NAMES[S.zoom] + " districts" : "All 435 districts") : xu.length ? NAMES[S.zoom] + " " + chName(S.ch) + " districts" : "Lean with current settings";
   if (hu.length) {   // House: every district's 2026 margin, closest first; districts with no margin loaded go last
-    $("leanSub").textContent = "2026 result · closest first";
-    $("leanRows").innerHTML = hu.map(u => [u, HD[u][5]]).sort((a, b) => (a[1] === null) - (b[1] === null) || Math.abs(a[1]) - Math.abs(b[1])).map(([u, pm]) =>
-      `<li><i class="sw c${val(u)}"></i><span>${S.zoom ? dname(u) : u.replace("-0", "-AL")}</span><b class="${HD[u][4] === "D" ? "d" : "r"}">${pm === null ? HD[u][4] + " won" : fmtM(pm)}</b></li>`).join("");
+    const he = envOf("h");
+    $("leanSub").textContent = he ? "District lean plus national lean " + fmtM(he[1]) + " · closest first" : "2026 result · closest first";
+    $("leanRows").innerHTML = hu.map(u => [u, he ? hLean(u) : HD[u][5]]).sort((a, b) => (a[1] === null) - (b[1] === null) || Math.abs(a[1]) - Math.abs(b[1])).map(([u, pm]) =>
+      `<li><i class="sw c${val(u)}"></i><span>${S.zoom ? dname(u) : u.replace("-0", "-AL")}</span><b class="${pm === null ? (HD[u][4] === "D" ? "d" : "r") : pm > 0.05 ? "d" : pm < -0.05 ? "r" : ""}">${pm === null ? HD[u][4] + (he ? " holds" : " won") : fmtM(pm)}</b></li>`).join("");
   }
   if (lu.length) {
     const nat = m === "p" ? (isTilt() ? S.sw[0] : natMargin(pbase()[2]) + S.sw[0]) : envOf(m)[1];
@@ -932,7 +940,7 @@ function tally(){
   const need = lg ? (tot ? (Math.floor(tot / 2) + 1) + " seats for a majority" : "") : {p:"270 Electoral Votes Needed to Win", s:"51 for a majority", g:"26 for a majority", h:"218 for a majority", l:""}[m];
   // Tipping point: line every seat up from most Democratic to most Republican; it is the one that reaches the majority mark.
   let tip = ""; S.tipText = "";
-  if (!lg && (m === "p" || m === "s" || m === "h") && (m !== "h" || HD) && RES) { const RANK = {1:0, 2:1, 3:2, 8:3, 4:4, 0:4, 9:5, 5:6, 6:7, 7:8}, mg = id => m === "h" ? (HD[id] ? HD[id][5] : null) : unitMargin(id);
+  if (!lg && (m === "p" || m === "s" || m === "h") && (m !== "h" || HD) && RES) { const RANK = {1:0, 2:1, 3:2, 8:3, 4:4, 0:4, 9:5, 5:6, 6:7, 7:8}, mg = id => m === "h" ? (envOf("h") ? hLean(id) : HD[id] ? HD[id][5] : null) : unitMargin(id);
     const order = ids.map(id => [id, RANK[val(id)], mg(id)]).sort((a, b) => a[1] - b[1] || (b[2] ?? 0) - (a[2] ?? 0)), goal = Math.floor(tot / 2) + 1; let cum = hold[0], hit = null;
     for (const o of order) { cum += weight(o[0]); if (cum >= goal) { hit = o; break; } }
     if (hit && hit[2] !== null && hit[2] !== undefined) { const nm = m === "h" ? dname(hit[0]) : DIST[hit[0]] ? hit[0].slice(0,2) + "-" + hit[0][2] : NAMES[hit[0]] || hit[0], pm = hit[2];
@@ -947,7 +955,7 @@ function tally(){
   if (m === "p") { const b = pbase(); t = b[0][0] === "y" ? (changed ? b[1].slice(0,4) + " what-if" : b[1].slice(0,4) + " presidential result") : "2028 presidential scenario"; }
   else t = {s:"2028 Senate scenario", g: S.gfull ? "All 50 governors" : "Governors after 2028", h:"U.S. House scenario", l: lg ? NAMES[S.zoom] + " " + chName(S.ch) + " · seats by current member" : S.ch === "u" ? "State senates by party control" : "State houses by party control"}[m];
   if (m === "p" && isTilt() && RES && S.sw.some(Boolean)) t += " · national lean " + fmtM(S.sw[0]) + (S.sw.slice(1).some(Boolean) ? " plus regional swings" : "");
-  if ((m === "s" || m === "g") && envOf(m)) t += " · " + envOf(m)[0] + " lean";
+  if (LEANM(m) && envOf(m)) t += " · " + envOf(m)[0] + " lean";
   if (hold[0]) t += ` · ${hold[0]} D and ${hold[1]} R seats are not up`;
   // on a past result map, name the candidates beside each party
   { const c = m === "p" && pbase()[0][0] === "y" ? CAND[RES ? RES.years[pbase()[2]] : ""] : null;
@@ -1130,7 +1138,7 @@ function decode(h){
     S.mode = m;
     if (m === "l") { S.base.l = b[0] === "b" ? "b" : "i"; S.ch = b[1] === "l" ? "l" : "u"; }
     else if (m === "p") S.base.p = PBASE.some(x => x[0] === b) ? b : "n28";
-    else S.base[m] = b === "b" ? "b" : ((m === "s" || m === "g") && (/^e\d{1,2}$/.test(b) && ENV[+b.slice(1)] || /^c[0-9a-z]{1,2}$/.test(b))) ? b : "i";
+    else S.base[m] = b === "b" ? "b" : (LEANM(m) && (/^e\d{1,2}$/.test(b) && ENV[+b.slice(1)] || /^c[0-9a-z]{1,2}$/.test(b))) ? b : "i";
     S.sw = m === "p" && sw && sw.length >= 10 ? [0,1,2,3,4].map(i => Math.max(-30, Math.min(30, parseInt(sw.substr(i * 2, 2), 36) / 10 - 30)) || 0) : [0,0,0,0,0];
     { const t = m === "p" ? (sw || "")[10] : (sw || "")[0]; S.tilt = t === "b" || t === "c" || t === "d" ? t : "a"; }
     if (m === "g") S.gfull = (sw || "")[1] !== "r";
