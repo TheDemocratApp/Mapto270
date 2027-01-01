@@ -94,8 +94,9 @@ for i, p in enumerate(pages):
     nav = ""
     if p in yrs:
         k = yrs.index(p); nav = "  <p>" + " · ".join(x for x in [f'<a href="/{yrs[k-1]["slug"]}/" style="color:inherit">Previous: {yrs[k-1]["label"]} election map</a>' if k else "", f'<a href="/{yrs[k+1]["slug"]}/" style="color:inherit">Next: {yrs[k+1]["label"]} election map</a>' if k + 1 < len(yrs) else ""] if x) + "</p>\n"
-    intro = f'<section class="notes" id="about">\n  <h2>{E(p["head"][0].upper() + p["head"][1:])}</h2>\n  <p>{E(p["para"])}</p>\n{nav}</section>\n' + about0.replace(' id="about"', "")
+    intro = f'<section class="notes" id="about">\n  <h1>{E(p["head"][0].upper() + p["head"][1:])}</h1>\n  <p>{E(p["para"])}</p>\n{nav}</section>\n' + about0.replace(' id="about"', "").replace("<h1>", "<h2>").replace("</h1>", "</h2>")
     s = between(s, "about", intro)
+    s = between(s, "faq", "")   # the questions live on the home page only
     d = os.path.join(ROOT, p["slug"]); os.makedirs(d, exist_ok=True); open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(s)
 
 today = datetime.date.today().isoformat()
